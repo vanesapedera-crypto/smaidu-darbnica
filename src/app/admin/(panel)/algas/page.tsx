@@ -10,7 +10,7 @@ import MigrationNotice from "@/components/admin/team/MigrationNotice";
 import SubmitOnce from "@/components/admin/SubmitOnce";
 import { adminInput, adminSecondary } from "@/components/admin/styles";
 import { missingTable } from "@/lib/team/files";
-import { savePayRates, savePayroll } from "@/app/admin/payroll-actions";
+import { saveMonthBonuses, savePayRates, savePayroll } from "@/app/admin/payroll-actions";
 import type { Car } from "@/components/admin/CarsForm";
 import { ADMIN_FEE, CLEANING_FEE, HELPER_RATES, bonusesFor, helperDefault, helperNeeded, helperPay, workshopsIn } from "@/lib/payroll";
 
@@ -48,7 +48,7 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
   };
   const end = `${shift(1)}-01`;
 
-  const [{ data: bData }, payRes, rateRes, { data: staffData }, privateS, businessS, carsRes] = await Promise.all([
+  const [{ data: bData }, payRes, rateRes, { data: staffData }, privateS, businessS, carsRes, bonusRes] = await Promise.all([
     db.from("bookings").select("*").eq("status", "Apstiprināta").gte("event_date", `${month}-01`).lt("event_date", end).order("event_date").order("event_time"),
     db.from("payroll").select("*"),
     db.from("pay_rates").select("key, title, amount"),
@@ -56,7 +56,10 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
     getServices("private"),
     getServices("business"),
     db.from("booking_cars").select("booking_id, driver, driver_name, amount, note").order("created_at"),
+    db.from("payroll_bonuses").select("person, amount, note").eq("month", month),
   ]);
+  // Piemaksa par mēnesi (ievada priekšniecība); ja tabulas vēl nav — tukšs
+  const monthBonus = new Map(((missingTable(bonusRes.error) ? [] : (bonusRes.data ?? [])) as { person: string; amount: number | null; note: string | null }[]).map((r) => [r.person, r]));
   if (missingTable(payRes.error) || missingTable(rateRes.error)) return <MigrationNotice title="Algas" file="20261124090000_payroll.sql" />;
 
   const bookings = (bData ?? []) as Booking[];
@@ -118,8 +121,9 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
   });
 
   // Kopsavilkums pa cilvēkiem
-  const totals = new Map<string, { name: string; events: number; pay: number; travel: number; admin: number }>();
-  const get = (name: string) => totals.get(name) ?? { name, events: 0, pay: 0, travel: 0, admin: 0 };
+  type Total = { name: string; events: number; pay: number; travel: number; admin: number; extra: number; note: string };
+  const totals = new Map<string, Total>();
+  const get = (name: string): Total => totals.get(name) ?? { name, events: 0, pay: 0, travel: 0, admin: 0, extra: 0, note: "" };
   for (const e of events) {
     for (const r of e.rows) {
       const t = get(r.name);
@@ -135,7 +139,13 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
       totals.set(x.name, t);
     }
   }
-  const all = (t: { pay: number; travel: number; admin: number }) => t.pay + t.travel + t.admin;
+  for (const [name, r] of monthBonus) {
+    const t = get(name);
+    t.extra = Number(r.amount ?? 0);
+    t.note = r.note ?? "";
+    totals.set(name, t);
+  }
+  const all = (t: Total) => t.pay + t.travel + t.admin + t.extra;
   const summary = [...totals.values()].sort((a, b) => all(b) - all(a));
   const sum = summary.reduce((s, t) => s + all(t), 0);
   const adminCount = events.filter((e) => e.bonuses.some((x) => x.label === "administrēšana")).length;
@@ -165,14 +175,16 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
           <p className="mt-2 text-sm text-ink-soft">Šajā mēnesī apstiprinātu pasākumu ar dalībniekiem nav.</p>
         ) : (
           <div className="mt-3 overflow-x-auto">
-            <table className="w-full min-w-[480px] text-sm">
+            <form action={saveMonthBonuses.bind(null, month)}>
+            <table className="w-full min-w-[720px] text-sm">
               <thead>
                 <tr className="text-left text-ink-soft">
                   <th className="pb-2 font-semibold">Kas</th>
                   <th className="pb-2 font-semibold">Pasākumi</th>
                   <th className="pb-2 text-right font-semibold">Alga</th>
                   <th className="pb-2 text-right font-semibold">Ceļa izdevumi</th>
-                  <th className="pb-2 text-right font-semibold">Piemaksas</th>
+                  <th className="pb-2 text-right font-semibold">Piemaksas (auto)</th>
+                  <th className="pb-2 pl-3 font-semibold">Piemaksa par mēnesi (€)</th>
                   <th className="pb-2 text-right font-semibold">Kopā</th>
                 </tr>
               </thead>
@@ -184,17 +196,30 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
                     <td className="py-2 text-right">{eur(t.pay)}</td>
                     <td className="py-2 text-right">{eur(t.travel)}</td>
                     <td className="py-2 text-right">{t.admin ? eur(t.admin) : "—"}</td>
+                    <td className="py-2 pl-3">
+                      <input type="hidden" name="person" value={t.name} />
+                      <span className="flex gap-1.5">
+                        <input name={`bonus__${t.name}`} defaultValue={val(t.extra || null)} inputMode="decimal" placeholder="0" className={`${adminInput} max-w-20`} />
+                        <input name={`note__${t.name}`} defaultValue={t.note} placeholder="par ko (nav obligāti)" className={`${adminInput} min-w-32`} />
+                      </span>
+                    </td>
                     <td className="py-2 text-right font-extrabold">{eur(all(t))}</td>
                   </tr>
                 ))}
                 <tr className="border-t-2 border-ink">
-                  <td className="pt-2 font-extrabold" colSpan={5}>
+                  <td className="pt-2 font-extrabold" colSpan={6}>
                     Pavisam kopā
                   </td>
                   <td className="pt-2 text-right font-extrabold">{eur(sum)}</td>
                 </tr>
               </tbody>
             </table>
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <input name="new_person" placeholder="+ cits cilvēks (vārds)" className={`${adminInput} max-w-48`} />
+              <input name="new_bonus" inputMode="decimal" placeholder="piemaksa €" className={`${adminInput} max-w-28`} />
+              <SubmitOnce className={adminSecondary}>Saglabāt piemaksas</SubmitOnce>
+            </div>
+            </form>
             {(adminCount > 0 || cleanCount > 0) && (
               <p className="mt-2 text-xs text-ink-soft">
                 Piemaksas: Vanesai administrēšana {eur(ADMIN_FEE)} no katras privātpersonas izklaides programmas ({adminCount}×); Keitai telpu tīrīšana {eur(CLEANING_FEE)} pie katras telpu nomas ({cleanCount}×). Uzņēmumiem netiek pieskaitīts.

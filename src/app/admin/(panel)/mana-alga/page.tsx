@@ -35,7 +35,7 @@ export default async function MyPayPage({ searchParams }: { searchParams: Promis
   const db = supabaseAdmin();
   if (!db) return <PageHeader title="Mana alga" description="Pagaidām nav pieejams." />;
 
-  const [{ data: bData }, { data: staffData }, { data: payData }, { data: rateData }, { data: carData }, privateS, businessS] = await Promise.all([
+  const [{ data: bData }, { data: staffData }, { data: payData }, { data: rateData }, { data: carData }, privateS, businessS, { data: mbData }] = await Promise.all([
     db.from("bookings").select("*").eq("status", "Apstiprināta").gte("event_date", `${month}-01`).lt("event_date", `${shift(1)}-01`).order("event_date").order("event_time"),
     db.from("booking_staff").select("booking_id, email, status").eq("email", me),
     db.from("payroll").select("*").eq("person", me),
@@ -43,7 +43,11 @@ export default async function MyPayPage({ searchParams }: { searchParams: Promis
     db.from("booking_cars").select("booking_id, driver, amount").eq("driver", me),
     getServices("private"),
     getServices("business"),
+    // Piemaksa par mēnesi (ievada priekšniecība) — tikai sava
+    myName ? db.from("payroll_bonuses").select("amount, note").eq("month", month).eq("person", myName).maybeSingle() : Promise.resolve({ data: null }),
   ]);
+  const monthBonus = (mbData ?? null) as { amount: number | null; note: string | null } | null;
+  const extra = Number(monthBonus?.amount ?? 0);
   const titles = new Map([...privateS, ...businessS].map((s) => [s.slug, s.title]));
   const rates = new Map(((rateData ?? []) as { key: string; amount: number | null }[]).map((r) => [r.key, r.amount]));
   const staff = (staffData ?? []) as { booking_id: string; status: string }[];
@@ -99,8 +103,8 @@ export default async function MyPayPage({ searchParams }: { searchParams: Promis
       <section className="mt-6 grid gap-3 sm:grid-cols-3">
         {[
           ["Pasākumi", String(rows.length)],
-          ["Alga" + (bonus ? " + piemaksas" : ""), eur(pay + bonus)],
-          ["Kopā ar ceļa izdevumiem", eur(pay + bonus + travel)],
+          ["Alga" + (bonus || extra ? " + piemaksas" : ""), eur(pay + bonus + extra)],
+          ["Kopā ar ceļa izdevumiem", eur(pay + bonus + extra + travel)],
         ].map(([k, v]) => (
           <div key={k} className="rounded-2xl bg-white p-4 ring-1 ring-line">
             <p className="text-sm text-ink-soft">{k}</p>
@@ -108,6 +112,12 @@ export default async function MyPayPage({ searchParams }: { searchParams: Promis
           </div>
         ))}
       </section>
+      {extra > 0 && (
+        <p className="mt-3 rounded-2xl bg-emerald-50 px-4 py-3 text-sm ring-1 ring-emerald-200">
+          Piemaksa par mēnesi: <b>{eur(extra)}</b>
+          {monthBonus?.note ? ` — ${monthBonus.note}` : ""}
+        </p>
+      )}
 
       <section className="mt-6 rounded-2xl bg-white p-4 ring-1 ring-line sm:p-5">
         {rows.length === 0 ? (

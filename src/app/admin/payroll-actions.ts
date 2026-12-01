@@ -72,3 +72,19 @@ export async function saveCars(bookingId: string, form: FormData) {
   revalidatePath("/admin/algas");
   revalidatePath("/admin/kalendars");
 }
+
+/** Piemaksas par mēnesi pa cilvēkiem (ievada priekšniecība); tukšs / 0 — piemaksu izņem */
+export async function saveMonthBonuses(month: string, form: FormData) {
+  const { db } = await requireSection("kalendars", true);
+  if (!/^\d{4}-\d{2}$/.test(month)) return;
+  const persons = form.getAll("person").map(String);
+  const newName = String(form.get("new_person") ?? "").trim().slice(0, 120);
+  const entries = persons.map((p) => ({ person: p, amount: num(form.get(`bonus__${p}`)), note: String(form.get(`note__${p}`) ?? "").trim().slice(0, 300) || null }));
+  if (newName) entries.push({ person: newName, amount: num(form.get("new_bonus")), note: null });
+  const keep = entries.filter((e) => e.amount);
+  const drop = entries.filter((e) => !e.amount).map((e) => e.person);
+  if (keep.length) await db.from("payroll_bonuses").upsert(keep.map((e) => ({ month, ...e, updated_at: new Date().toISOString() })), { onConflict: "month,person" });
+  if (drop.length) await db.from("payroll_bonuses").delete().eq("month", month).in("person", drop);
+  revalidatePath("/admin/algas");
+  revalidatePath("/admin/mana-alga");
+}
