@@ -363,8 +363,17 @@ export function withHostsLine(message: string | null | undefined, names: string)
   return names ? [clean, `Vada: ${names}`].filter(Boolean).join("\n\n") : clean;
 }
 
+/** Citi cilvēki pasākumā (ne no komandas saraksta, piem. "Ramona, Agris") — rinda "Arī piedalās: …" */
+export function othersOf(message: string | null | undefined): string {
+  return message?.match(/^Arī piedalās:[ \t]*([^\n]+)/m)?.[1]?.trim() ?? "";
+}
+export function withOthersLine(message: string | null | undefined, names: string): string {
+  const clean = (message ?? "").replace(/\n*^Arī piedalās:[^\n]*$/m, "").trim();
+  return names ? [clean, `Arī piedalās: ${names}`].filter(Boolean).join("\n\n") : clean;
+}
+
 /** Ziņojuma rindas, ko panelis pārvalda pats (labotās izmaksas, papildu pakalpojumi, kas vada) — ziņojuma labošanā tās nerāda */
-const SYSTEM_LINE = /^(Izmaksas:|Papildu pakalpojumi:|Vada:)/;
+const SYSTEM_LINE = /^(Izmaksas:|Papildu pakalpojumi:|Vada:|Arī piedalās:)/;
 /** Ziņojums labošanai panelī — bez sistēmas rindām */
 export const editableMessage = (message: string | null | undefined) =>
   (message ?? "")

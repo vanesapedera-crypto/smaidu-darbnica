@@ -5,7 +5,7 @@ import CarsForm, { type Car } from "@/components/admin/CarsForm";
 import ResendUpdated from "@/components/admin/ResendUpdated";
 import StaffPanel from "@/components/admin/StaffPanel";
 import type { StaffRow } from "@/lib/staff";
-import { FIXED_VENUES, addedBy, atStudio, editableMessage, hostsOf, phoneDigits, type Booking } from "@/lib/bookings";
+import { FIXED_VENUES, addedBy, atStudio, editableMessage, hostsOf, othersOf, phoneDigits, type Booking } from "@/lib/bookings";
 import { CALENDAR_HOSTS, calendarEvent, hostNames, withVenueStaff } from "@/lib/calendar";
 import type { Service, SiteSettings } from "@/lib/content/types";
 import { VAT_NOTE, amountText, costsToText, eur, parseCostOverride, priceVariants, type BookingCosts } from "@/lib/pricing";
@@ -16,7 +16,7 @@ import StatusSelect from "@/components/admin/StatusSelect";
 import TimeSelect from "@/components/site/TimeSelect";
 import { reviewKind, reviewMessageText, reviewUrl } from "@/lib/review";
 import { adminInput, adminSecondary } from "@/components/admin/styles";
-import { saveBookingDetails, saveCancelReason } from "@/app/admin/actions";
+import { saveBookingDetails, saveCancelReason, saveOtherPeople } from "@/app/admin/actions";
 import { cn } from "@/lib/utils";
 
 export type BookingAdminContext = {
@@ -95,7 +95,7 @@ export default function BookingAdminPanel({
               ["Dalībnieki", b.participants],
               ["Ceļa izdevumi", b.travel_cost != null && `${b.travel_cost} € (${b.travel_km} km turp un atpakaļ)`],
               ["Budžets", b.budget_range],
-              ["Piedalās", hostNames(hostEmails) || null],
+              ["Piedalās", [hostNames(hostEmails), othersOf(b.message)].filter(Boolean).join(", ") || null],
               ["Pievienoja", addedBy(b)],
               ["Saņemts", b.created_at && new Date(b.created_at).toLocaleString("lv-LV", { dateStyle: "short", timeStyle: "short" })],
             ] as [string, React.ReactNode][]
@@ -157,6 +157,16 @@ export default function BookingAdminPanel({
                 status={b.status}
                 initial={hostEmails}
               />
+              {/* Cilvēki, kas nav komandas sarakstā (piem. Ramona) — tikai vārdi, lai zina, kas piedalās */}
+              <form action={saveOtherPeople.bind(null, b.id)} className="mt-4 border-t border-line pt-4">
+                <label className="block text-sm font-semibold">
+                  Citi cilvēki <span className="font-normal text-ink-soft">(nav komandas sarakstā, piem. Ramona, Agris)</span>
+                  <span className="mt-1 flex flex-wrap gap-2">
+                    <input name="others" defaultValue={othersOf(b.message)} placeholder="Vārdi, atdalīti ar komatu" className={`${adminInput} min-w-60 flex-1`} />
+                    <SubmitOnce className={adminSecondary}>Saglabāt</SubmitOnce>
+                  </span>
+                </label>
+              </form>
             </div>
           </details>
         )}

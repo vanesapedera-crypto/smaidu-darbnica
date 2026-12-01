@@ -71,7 +71,8 @@ export default async function MyPayPage({ searchParams }: { searchParams: Promis
       return {
         b,
         title,
-        pay: p?.pay ?? rateFor(b, p?.role),
+        // Keitai telpu nomā — tikai piemaksa par telpu tīrīšanu (nav animatore)
+        pay: p?.pay ?? (myBonus(b).some((x) => x.label === "telpu tīrīšana") ? 0 : rateFor(b, p?.role)),
         bonus: myBonus(b),
         travel: p && p.travel !== null ? Number(p.travel) : cars.filter((c) => c.booking_id === b.id).reduce((t, c) => t + Number(c.amount ?? 0), 0),
       };

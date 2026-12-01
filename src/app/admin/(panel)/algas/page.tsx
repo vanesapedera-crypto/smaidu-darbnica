@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { requireSection } from "@/lib/auth";
-import { atStudio, hostsOf, type Booking } from "@/lib/bookings";
-import { CALENDAR_HOSTS } from "@/lib/calendar";
+import { atStudio, hostsOf, othersOf, type Booking } from "@/lib/bookings";
+import { CALENDAR_HOSTS, CALENDAR_VENUE } from "@/lib/calendar";
 import { getServices } from "@/lib/content/queries";
 import { timeLabel } from "@/lib/dates";
 import PageHeader from "@/components/admin/PageHeader";
@@ -90,7 +90,13 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
       const names = hostsOf(b.message).split(/,\s*/).filter(Boolean);
       people = CALENDAR_HOSTS.filter((h) => names.includes(h.name)).map((h) => ({ person: h.email, name: h.name }));
     }
+    // Keita telpu nomā — nav animatore: viņai tikai piemaksa par telpu tīrīšanu (zemāk), algu sarakstā neparādās
+    const bonuses = bonusesFor(b, privateSlugs);
+    if (bonuses.some((x) => x.label === "telpu tīrīšana")) people = people.filter((p) => !CALENDAR_VENUE.includes(p.person));
     const extras = saved.filter((r) => r.booking_id === b.id && r.person.startsWith("x:")).map((r) => ({ person: r.person, name: r.name }));
+    // "Citi cilvēki" no rezervācijas (piem. Ramona) — arī algu sarakstā
+    const others = othersOf(b.message).split(/,\s*/).filter(Boolean).map((n) => ({ person: `x:${n}`, name: n }));
+    extras.push(...others);
     const cars = allCars.filter((c) => c.booking_id === b.id);
     // Vadītājs, kurš nav sarakstā (piem. ārējs šoferis) — arī algu sarakstā (ceļa izdevumi viņam)
     const drivers = cars.map((c) => ({ person: c.driver, name: c.driver_name }));
@@ -108,7 +114,6 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
     const slug = b.program || b.service_slug || "";
     const title = b.inquiry_type === "business" ? b.company_name || titles.get(slug) || "Pasākums" : [atStudio(b.location) && "Telpu noma", titles.get(slug)].filter(Boolean).join(" + ") || "Pasākums";
     const who = b.inquiry_type === "business" ? "" : b.parent_name || "";
-    const bonuses = bonusesFor(b, privateSlugs);
     return { b, title, who, rows, cars, bonuses };
   });
 

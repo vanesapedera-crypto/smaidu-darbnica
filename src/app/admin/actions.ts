@@ -15,7 +15,7 @@ import { ensureVenueStaff, syncStaff } from "@/lib/staff";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import { whenLabel } from "@/lib/dates";
 import { CALENDAR_HOSTS, CALENDAR_INVITES, calendarEvent, hostNames, pickHosts, withVenueStaff } from "@/lib/calendar";
-import { CONVERTED_NOTE, atStudio, googleManaged, hostsOf, withEditedMessage, withHostsLine } from "@/lib/bookings";
+import { CONVERTED_NOTE, atStudio, googleManaged, hostsOf, withEditedMessage, withHostsLine, withOthersLine } from "@/lib/bookings";
 import { upsertGoogleEvent } from "@/lib/google-calendar";
 import { removeBookingFromCalendars } from "@/lib/calendar-cancel";
 import { bookingCosts, bookingPrices, costsFromText, withCostOverride } from "@/lib/pricing";
@@ -73,6 +73,22 @@ export async function saveBookingNotes(id: string, form: FormData) {
 }
 
 /** Atcelšanas iemesls (pie atceltajām rezervācijām) */
+/** "Kas piedalās": citi cilvēki, kas nav komandas sarakstā (piem. "Ramona, Agris") — tikai vārdi, bez paziņojumiem */
+export async function saveOtherPeople(id: string, form: FormData) {
+  const member = await requireSection("kalendars", true);
+  const db = (member.role === "owner" ? member.db : (supabaseAdmin() as typeof member.db | null)) ?? member.db;
+  const names = String(form.get("others") ?? "")
+    .split(/[,\n]+/)
+    .map((x) => x.trim())
+    .filter(Boolean)
+    .join(", ")
+    .slice(0, 300);
+  const { data } = await db.from("bookings").select("message").eq("id", id).maybeSingle();
+  if (!data) return;
+  await db.from("bookings").update({ message: withOthersLine((data as { message: string | null }).message, names) || null }).eq("id", id);
+  revalidatePath("/admin", "layout");
+}
+
 export async function saveCancelReason(id: string, form: FormData) {
   const { db } = await requireAdmin();
   const reason = String(form.get("cancel_reason") ?? "").trim().slice(0, 1000) || null;

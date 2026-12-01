@@ -1,6 +1,6 @@
 import { ChevronDown } from "lucide-react";
 import { requireSection } from "@/lib/auth";
-import { hostsOf, type Booking } from "@/lib/bookings";
+import { hostsOf, othersOf, type Booking } from "@/lib/bookings";
 import { CALENDAR_HOSTS, hostNames, staffEmailOf, withVenueStaff } from "@/lib/calendar";
 import { Star } from "lucide-react";
 import { getServices, getSettings } from "@/lib/content/queries";
@@ -292,7 +292,7 @@ export default async function CalendarPage({ searchParams }: Props) {
                   {/* Programma (telpu nomai) un kas piedalās — visiem pasākumiem ar izklaides programmu vai pakalpojumu */}
                   {(() => {
                     const program = isVenue(b) ? programTitle(b) : null;
-                    const hosts = hostsOf(b.message) || hostNames(withVenueStaff(b, []));
+                    const hosts = [hostsOf(b.message) || hostNames(withVenueStaff(b, [])), othersOf(b.message)].filter(Boolean).join(", ");
                     const hasProgram = Boolean(programTitle(b));
                     return (
                       (program || hosts || hasProgram) && (
@@ -311,6 +311,7 @@ export default async function CalendarPage({ searchParams }: Props) {
                                   </b>
                                 </span>
                               ))}
+                              {othersOf(b.message) && <>, <b className="text-ink">{othersOf(b.message)}</b></>}
                             </>
                           ) : hosts ? (
                             <>Piedalās: <b className="text-ink">{hosts}</b></>
