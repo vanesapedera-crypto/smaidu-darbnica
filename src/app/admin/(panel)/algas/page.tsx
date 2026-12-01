@@ -49,7 +49,7 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
   };
   const end = `${shift(1)}-01`;
 
-  const [{ data: bData }, payRes, rateRes, { data: staffData }, privateS, businessS, carsRes, bonusRes, paidRes, prevRes] = await Promise.all([
+  const [{ data: bData }, payRes, rateRes, { data: staffData }, privateS, businessS, carsRes, bonusRes, paidRes, prevRes, cashRes] = await Promise.all([
     db.from("bookings").select("*").eq("status", "Apstiprināta").gte("event_date", `${month}-01`).lt("event_date", end).order("event_date").order("event_time"),
     db.from("payroll").select("*"),
     db.from("pay_rates").select("key, title, amount"),
@@ -61,7 +61,10 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
     // Izmaksas: šis mēnesis un iepriekšējie (atlikums pāriet uz nākamo mēnesi)
     db.from("payroll_payments").select("person, paid, carry_in, balance").eq("month", month),
     db.from("payroll_payments").select("person, month, balance").lt("month", month).order("month", { ascending: false }),
+    // Klienta nauda, kas pēc pasākuma palika pie animatores (var sadalīt uz vairākām)
+    db.from("booking_cash").select("booking_id, person, amount"),
   ]);
+  const allCash = (missingTable(cashRes.error) ? [] : (cashRes.data ?? [])) as { booking_id: string; person: string; amount: number | null }[];
   type Paid = { person: string; paid: number | null; carry_in: number | null; balance: number | null };
   const paidNow = new Map(((missingTable(paidRes.error) ? [] : (paidRes.data ?? [])) as Paid[]).map((r) => [r.person, r]));
   // Neizmaksātais no iepriekšējiem mēnešiem — pēdējā saglabātā mēneša atlikums
@@ -132,13 +135,14 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
     const slug = b.program || b.service_slug || "";
     const title = b.inquiry_type === "business" ? b.company_name || titles.get(slug) || "Pasākums" : [atStudio(b.location) && "Telpu noma", titles.get(slug)].filter(Boolean).join(" + ") || "Pasākums";
     const who = b.inquiry_type === "business" ? "" : b.parent_name || "";
-    return { b, title, who, rows, cars, bonuses };
+    const cash = allCash.filter((c) => c.booking_id === b.id);
+    return { b, title, who, rows, cars, bonuses, cash };
   });
 
   // Kopsavilkums pa cilvēkiem
-  type Total = { name: string; events: number; pay: number; travel: number; admin: number; extra: number; note: string };
+  type Total = { name: string; events: number; pay: number; travel: number; admin: number; extra: number; note: string; cash: number };
   const totals = new Map<string, Total>();
-  const get = (name: string): Total => totals.get(name) ?? { name, events: 0, pay: 0, travel: 0, admin: 0, extra: 0, note: "" };
+  const get = (name: string): Total => totals.get(name) ?? { name, events: 0, pay: 0, travel: 0, admin: 0, extra: 0, note: "", cash: 0 };
   for (const e of events) {
     for (const r of e.rows) {
       const t = get(r.name);
@@ -167,11 +171,18 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
     t.note = r.note ?? "";
     totals.set(name, t);
   }
+  // Klienta nauda, kas palika pie cilvēka šī mēneša pasākumos — atskaita no izmaksas
+  for (const e of events)
+    for (const c of e.cash) {
+      const t = get(c.person);
+      t.cash += Number(c.amount ?? 0);
+      totals.set(c.person, t);
+    }
   // Arī tie, kam palicis neizmaksāts atlikums, bet šomēnes pasākumu nav
   for (const [name, c] of carry) if (c > 0.004 && !totals.has(name)) totals.set(name, get(name));
   const all = (t: Total) => t.pay + t.travel + t.admin + t.extra;
   const carryOf = (name: string) => carry.get(name) ?? 0;
-  const dueOf = (t: Total) => Math.round((all(t) + carryOf(t.name)) * 100) / 100;
+  const dueOf = (t: Total) => Math.round((all(t) + carryOf(t.name) - t.cash) * 100) / 100;
   const summary = [...totals.values()].sort((a, b) => all(b) - all(a));
   const sum = summary.reduce((s, t) => s + all(t), 0);
   const adminCount = events.filter((e) => e.bonuses.some((x) => x.label === "administrēšana")).length;
@@ -202,7 +213,7 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
         ) : (
           <div className="mt-3 overflow-x-auto">
             <form action={saveMonthBonuses.bind(null, month)}>
-            <table className="w-full min-w-[980px] text-sm">
+            <table className="w-full min-w-[1150px] text-sm">
               <thead>
                 <tr className="text-left text-ink-soft">
                   <th className="pb-2 font-semibold">Kas</th>
@@ -212,6 +223,8 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
                   <th className="pb-2 pl-3 font-semibold">Piemaksa par mēnesi (€)</th>
                   <th className="pb-2 text-right font-semibold">Kopā</th>
                   <th className="pb-2 text-right font-semibold">No iepr. mēneša</th>
+                  <th className="pb-2 text-right font-semibold">Nauda pie viņas</th>
+                  <th className="pb-2 text-right font-semibold">Izmaksai</th>
                   <th className="pb-2 pl-3 font-semibold">Izmaksāts (€)</th>
                   <th className="pb-2 text-right font-semibold">Atlikums</th>
                 </tr>
@@ -232,6 +245,8 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
                     </td>
                     <td className="py-2 text-right font-extrabold">{eur(all(t))}</td>
                     <td className="py-2 text-right">{carryOf(t.name) ? eur(carryOf(t.name)) : "—"}</td>
+                    <td className="py-2 text-right">{t.cash ? `− ${eur(t.cash)}` : "—"}</td>
+                    <td className="py-2 text-right font-bold">{eur(dueOf(t))}</td>
                     <td className="py-2 pl-3">
                       <input type="hidden" name={`due__${t.name}`} value={dueOf(t)} />
                       <input type="hidden" name={`carry__${t.name}`} value={carryOf(t.name)} />
@@ -246,8 +261,8 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
                     {(() => {
                       const left = paidNow.has(t.name) ? dueOf(t) - Number(paidNow.get(t.name)?.paid ?? 0) : dueOf(t);
                       return (
-                        <td className={cn("py-2 text-right font-bold", left > 0.004 ? "text-destructive" : "text-emerald-700")}>
-                          {left > 0.004 ? eur(left) : "✓ izmaksāts"}
+                        <td className={cn("py-2 text-right font-bold", left > 0.004 || left < -0.004 ? "text-destructive" : "text-emerald-700")}>
+                          {left > 0.004 ? eur(left) : left < -0.004 ? `jāatdod ${eur(-left)}` : "✓ izmaksāts"}
                         </td>
                       );
                     })()}
@@ -258,7 +273,7 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
                     Pavisam kopā
                   </td>
                   <td className="pt-2 text-right font-extrabold">{eur(sum)}</td>
-                  <td colSpan={3} />
+                  <td colSpan={5} />
                 </tr>
               </tbody>
             </table>
@@ -283,7 +298,7 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
 
       {/* Pasākumi */}
       <section className="mt-6 space-y-4">
-        {events.map(({ b, title, who, rows, cars, bonuses }) => (
+        {events.map(({ b, title, who, rows, cars, bonuses, cash }) => (
           <div key={b.id} className="rounded-2xl bg-white p-4 ring-1 ring-line sm:p-5">
           <form action={savePayroll.bind(null, b.id)}>
             <p className="font-bold">
@@ -424,6 +439,26 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
                   </tr>
                 </tbody>
               </table>
+            </div>
+            {/* Klienta nauda, kas palika pie animatores — atskaita no viņas izmaksas */}
+            <div className="mt-3 rounded-xl bg-surface/60 p-3">
+              <p className="text-xs font-extrabold">💶 Nauda pēc pasākuma palika pie</p>
+              <div className="mt-2 space-y-1.5">
+                {[...cash, { person: "", amount: null }, ...(cash.length ? [] : [{ person: "", amount: null }])].map((c, i) => (
+                  <span key={i} className="flex flex-wrap gap-2">
+                    <select name="cash_person" defaultValue={c.person} className={`${adminInput} max-w-44`}>
+                      <option value="">—</option>
+                      {[...new Set([...rows.map((r) => r.name), ...CALENDAR_HOSTS.map((h) => h.name), ...(c.person ? [c.person] : [])])].map((n) => (
+                        <option key={n} value={n}>
+                          {n}
+                        </option>
+                      ))}
+                    </select>
+                    <input name="cash_amount" defaultValue={val(c.amount)} inputMode="decimal" placeholder="€" className={`${adminInput} max-w-24`} />
+                  </span>
+                ))}
+              </div>
+              <p className="mt-1 text-xs text-ink-soft">Ja nauda sadalīta uz pusēm — norādiet abas. Šī summa tiek atskaitīta no izmaksas mēneša kopsavilkumā.</p>
             </div>
             <div className="mt-3">
               <SubmitOnce className={adminSecondary}>Saglabāt algas</SubmitOnce>

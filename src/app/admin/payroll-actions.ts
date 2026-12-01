@@ -56,6 +56,14 @@ export async function savePayroll(bookingId: string, form: FormData) {
     // Kolonna role vēl nav izveidota (migrācija 20261201100000) — saglabā bez lomas
     if (error && /role/.test(error.message)) await db.from("payroll").upsert(rows.map((x) => ({ ...x, role: undefined })), { onConflict: "booking_id,person" });
   }
+  // Klienta nauda, kas palika pie animatorēm (vienai vai sadalīta) — saglabā visu sarakstu no jauna
+  const cp = form.getAll("cash_person").map(String);
+  const ca = form.getAll("cash_amount");
+  if (cp.length) {
+    const cash = cp.map((person, i) => ({ booking_id: bookingId, person: person.trim().slice(0, 120), amount: num(ca[i] ?? null) })).filter((c) => c.person && c.amount);
+    const { error: delErr } = await db.from("booking_cash").delete().eq("booking_id", bookingId);
+    if (!delErr && cash.length) await db.from("booking_cash").insert(cash);
+  }
   const remove = form.getAll("remove").map(String).filter((p) => p.startsWith("x:"));
   if (remove.length) await db.from("payroll").delete().eq("booking_id", bookingId).in("person", remove);
   revalidatePath("/admin/algas");
