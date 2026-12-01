@@ -26,6 +26,9 @@ import type { Car } from "@/components/admin/CarsForm";
 import { convertAllTeamEvents, convertTeamEvent } from "@/app/admin/actions";
 import { Search } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { addCalendarNote, deleteCalendarNote } from "@/app/admin/notes-actions";
+import SubmitOnce from "@/components/admin/SubmitOnce";
+import { StickyNote, X } from "lucide-react";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 
 /** Pasākums, kurā ielogojusies piedalās — koši rozā, labi redzams */
@@ -41,6 +44,9 @@ const MONTHS = ["janvāris", "februāris", "marts", "aprīlis", "maijs", "jūnij
 const WEEKDAY_NAMES = ["svētdiena", "pirmdiena", "otrdiena", "trešdiena", "ceturtdiena", "piektdiena", "sestdiena"];
 
 /** Komandas grafika pasākums (tabula team_events) */
+/** Kalendāra piezīme (tabula calendar_notes) — redz visa komanda */
+type Note = { id: string; note_date: string; note_time: string | null; text: string; author_email: string; author_name: string | null };
+
 type TeamEvent = { id: string; event_date: string; time: string | null; title: string; place: string | null; team: string | null; details: string | null; published: boolean };
 
 /** Kārtošanai dienas ietvaros: "16.30 un 17.40" → 990; "no rīta" → agri; "vakarā" → 18.00; nezināms — beigās */
@@ -80,7 +86,7 @@ export default async function CalendarPage({ searchParams }: Props) {
   const googleDb = (owner ? db : supabaseAdmin()) as MemberContext["db"] | null;
   const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Riga" });
 
-  const [{ data, error }, { data: eventRows }, business, programs, settings, { data: staffData }, { data: carsData }] = await Promise.all([
+  const [{ data, error }, { data: eventRows }, business, programs, settings, { data: staffData }, { data: carsData }, { data: noteRows }] = await Promise.all([
     db.from("bookings").select("*").not("event_date", "is", null).order("event_date").order("event_time", { nullsFirst: true }),
     // Izbraukumi un pasākumi, kas ievadīti ar roku (tabula team_events) — visa komanda redz visus (lasa ar servera atslēgu)
     ((owner ? db : (supabaseAdmin() ?? db)) as typeof db).from("team_events").select("*").order("event_date"),
@@ -90,6 +96,8 @@ export default async function CalendarPage({ searchParams }: Props) {
     db.from("booking_staff").select("booking_id, email, name, status, responded_at"),
     // Transports (kurš brauc ar mašīnu) — redz administratore un vadība; ja tabulas nav — tukšs
     db.from("booking_cars").select("booking_id, driver, driver_name, amount, note").order("created_at"),
+    // Piezīmes (ja tabulas vēl nav — tukšs)
+    db.from("calendar_notes").select("id, note_date, note_time, text, author_email, author_name").order("note_date").order("created_at"),
   ]);
 
   // Administratorei: jaunie pieteikumi (arī bez datuma un uzņēmumu pieprasījumi), atceltie, meklēšana, Google savienojums
@@ -156,7 +164,12 @@ export default async function CalendarPage({ searchParams }: Props) {
     const day = String(e.event_date).slice(0, 10);
     eventsByDay.set(day, [...(eventsByDay.get(day) ?? []), e]);
   }
-  const eventDays = [...eventsByDay.keys()];
+  const notesByDay = new Map<string, Note[]>();
+  for (const n of (noteRows ?? []) as Note[]) {
+    const day = String(n.note_date).slice(0, 10);
+    notesByDay.set(day, [...(notesByDay.get(day) ?? []), n]);
+  }
+  const eventDays = [...eventsByDay.keys(), ...notesByDay.keys()];
   const upcomingDays = [...new Set([...upcoming.keys(), ...eventDays.filter((d) => d >= today)])].sort();
   const archiveDays = [...new Set([...archive.keys(), ...eventDays.filter((d) => d < today)])].sort().reverse();
   const archiveCount = [...archive.values()].flat().length + events.filter((e) => String(e.event_date).slice(0, 10) < today).length;
@@ -332,6 +345,25 @@ export default async function CalendarPage({ searchParams }: Props) {
           );
   };
 
+  const canDelete = (n: Note) => owner || role === "manager" || n.author_email.toLowerCase() === email.toLowerCase();
+  const noteRow = (n: Note) => (
+    <li key={n.id} className="flex items-start gap-3 rounded-2xl border-l-4 border-yellow-400 bg-yellow-50 px-4 py-3 ring-1 ring-yellow-200">
+      <StickyNote className="mt-0.5 size-4 shrink-0 text-yellow-700" aria-hidden />
+      <span className="min-w-0 flex-1 text-sm">
+        <span className="font-semibold">{n.note_time ? `${n.note_time} · ` : ""}</span>
+        <span className="whitespace-pre-line">{n.text}</span>
+        <span className="block text-xs text-ink-soft">Piezīme{n.author_name ? ` · ${n.author_name}` : ""}</span>
+      </span>
+      {canDelete(n) && (
+        <form action={deleteCalendarNote.bind(null, n.id)}>
+          <button className="rounded-full p-1 text-ink-soft hover:bg-yellow-100 hover:text-ink" aria-label="Dzēst piezīmi" title="Dzēst piezīmi">
+            <X className="size-4" aria-hidden />
+          </button>
+        </form>
+      )}
+    </li>
+  );
+
   const renderDay = (day: string, items: Booking[], dayEvents: TeamEvent[] = []) => (
     <div key={day}>
       <h3 className={cn("text-sm font-extrabold", day === today && "text-ink")}>
@@ -342,6 +374,8 @@ export default async function CalendarPage({ searchParams }: Props) {
         {[
           ...items.map((b) => ({ min: minuteOf(b.event_time), node: bookingRow(b) })),
           ...dayEvents.map((e) => ({ min: minuteOf(e.time), node: eventRow(e) })),
+          // Piezīmes bez laika — dienas augšā
+          ...(notesByDay.get(day) ?? []).map((n) => ({ min: n.note_time ? minuteOf(n.note_time) : -1, node: noteRow(n) })),
         ]
           .sort((x, y) => x.min - y.min)
           .map((x) => x.node)}
@@ -421,6 +455,13 @@ export default async function CalendarPage({ searchParams }: Props) {
                   {Number(d.slice(8))}
                 </Link>
                 <ul className="mt-0.5 space-y-0.5 text-left">
+                  {(notesByDay.get(d) ?? []).slice(0, 2).map((n) => (
+                    <li key={n.id}>
+                      <Link href={`/admin/kalendars?diena=${d}`} className="block truncate rounded bg-yellow-100 px-1 py-0.5 text-[11px] leading-tight font-semibold ring-1 ring-yellow-300">
+                        📝 {n.note_time ? `${n.note_time} ` : ""}{n.text}
+                      </Link>
+                    </li>
+                  ))}
                   {(byDay.get(d) ?? []).sort((x, y) => minuteOf(x.event_time) - minuteOf(y.event_time)).slice(0, 4).map(chip)}
                   {(onlyMine ? [] : (eventsByDay.get(d) ?? [])).slice(0, 2).map((e) => (
                     <li key={e.id} className="truncate rounded bg-purple-50 px-1 py-0.5 text-[11px] leading-tight font-semibold ring-1 ring-purple-200">
@@ -561,6 +602,31 @@ export default async function CalendarPage({ searchParams }: Props) {
         <CalendarViewToggle view={view} />
       </div>
 
+      {/* Piezīme datumam — var pievienot jebkura komandas meitene; redz visi */}
+      <details className="mt-4 rounded-2xl bg-yellow-50 ring-1 ring-yellow-200">
+        <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm font-extrabold [&::-webkit-details-marker]:hidden">
+          <StickyNote className="size-4 text-yellow-700" aria-hidden /> Pievienot piezīmi
+        </summary>
+        <form action={addCalendarNote} className="space-y-3 border-t border-yellow-200 px-4 py-3">
+          <div className="flex flex-wrap gap-3">
+            <label className="text-sm font-semibold">
+              Datums
+              <input type="date" name="note_date" required defaultValue={day1 ?? today} className={`${adminInput} mt-1 block`} />
+            </label>
+            <label className="text-sm font-semibold">
+              Laiks <span className="font-normal text-ink-soft">(nav obligāts)</span>
+              <input type="time" name="note_time" className={`${adminInput} mt-1 block`} />
+            </label>
+          </div>
+          <label className="block text-sm font-semibold">
+            Piezīme
+            <textarea name="text" required maxLength={1000} rows={2} placeholder="Piem. sagatavoju un sakrāmēju mantas Dobeles Pilsētas mājas pasākumam" className={`${adminInput} mt-1 block w-full`} />
+          </label>
+          <p className="text-xs text-ink-soft">Piezīmi redz visa komanda. Izdzēst var tā, kas to pievienoja, vai Vanesa / Kristīne.</p>
+          <SubmitOnce className={adminPrimary}>Saglabāt piezīmi</SubmitOnce>
+        </form>
+      </details>
+
       {showArchive ? (
         <section className="mt-6 space-y-6">
           <Link href="/admin/kalendars" className="inline-flex items-center gap-1 text-sm font-semibold text-ink-soft hover:text-ink">
@@ -575,7 +641,7 @@ export default async function CalendarPage({ searchParams }: Props) {
             <ChevronLeft className="size-4" aria-hidden /> Atpakaļ uz mēnesi
           </Link>
           {renderDay(day1, all.filter((b) => b.event_date!.slice(0, 10) === day1 && (!onlyMine || isMine(b))), onlyMine ? [] : eventsByDay.get(day1))}
-          {!all.some((b) => b.event_date!.slice(0, 10) === day1 && (!onlyMine || isMine(b))) && (onlyMine || !(eventsByDay.get(day1) ?? []).length) && (
+          {!all.some((b) => b.event_date!.slice(0, 10) === day1 && (!onlyMine || isMine(b))) && (onlyMine || !(eventsByDay.get(day1) ?? []).length) && !(notesByDay.get(day1) ?? []).length && (
             <p className="rounded-2xl bg-white p-6 text-sm text-ink-soft ring-1 ring-line">Šajā dienā pasākumu nav.</p>
           )}
         </section>
