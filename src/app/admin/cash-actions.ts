@@ -12,7 +12,7 @@ import { supabaseAdmin } from "@/lib/supabase-admin";
  * Meitene pati norāda, cik klienta naudas pēc sava pasākuma paņēma pie sevis (sadaļa "Mana alga").
  * Tikai pasākumos, kuros viņa piedalās. Tukšs / 0 — ieraksts tiek izņemts. Vanesai un Kristīnei — paziņojums.
  */
-export async function reportMyCash(bookingId: string, form: FormData) {
+async function reportOne(bookingId: string, form: FormData) {
   const { role, email } = await requireMember();
   const me = staffEmailOf(role, email);
   const myName = CALENDAR_HOSTS.find((h) => h.email === me)?.name;
@@ -51,4 +51,23 @@ export async function reportMyCash(bookingId: string, form: FormData) {
   });
   revalidatePath("/admin/mana-alga");
   revalidatePath("/admin/algas");
+}
+
+/** Visi meitenes pasākumi vienā reizē: lauki cash__<bookingId>; maina tikai tos, kas atšķiras no saglabātā */
+export async function reportMyCashAll(form: FormData) {
+  const { role, email } = await requireMember();
+  const myName = CALENDAR_HOSTS.find((h) => h.email === staffEmailOf(role, email))?.name;
+  const db = supabaseAdmin();
+  if (!myName || !db) return;
+  const ids = form.getAll("booking").map(String);
+  const { data } = await db.from("booking_cash").select("booking_id, amount").eq("person", myName).in("booking_id", ids.length ? ids : ["00000000-0000-0000-0000-000000000000"]);
+  const before = new Map(((data ?? []) as { booking_id: string; amount: number | null }[]).map((r) => [r.booking_id, Number(r.amount ?? 0)]));
+  for (const id of ids) {
+    const raw = String(form.get(`cash__${id}`) ?? "").replace(",", ".").trim();
+    const now = raw ? Number(raw) : 0;
+    if (!Number.isFinite(now) || Math.abs(now - (before.get(id) ?? 0)) < 0.005) continue;
+    const one = new FormData();
+    one.set("cash", raw);
+    await reportOne(id, one);
+  }
 }

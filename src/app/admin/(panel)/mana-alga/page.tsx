@@ -9,7 +9,7 @@ import { supabaseAdmin } from "@/lib/supabase-admin";
 import PageHeader from "@/components/admin/PageHeader";
 import { adminInput, adminSecondary } from "@/components/admin/styles";
 import SubmitOnce from "@/components/admin/SubmitOnce";
-import { reportMyCash } from "@/app/admin/cash-actions";
+import { reportMyCashAll } from "@/app/admin/cash-actions";
 import { bonusesFor, helperPay } from "@/lib/payroll";
 
 export const metadata = { title: "Mana alga" };
@@ -125,11 +125,6 @@ export default async function MyPayPage({ searchParams }: { searchParams: Promis
           </div>
         ))}
       </section>
-      {rows.some((r) => cashFor(r.b.id)) && (
-        <p className="mt-3 rounded-2xl bg-amber-50 px-4 py-3 text-sm ring-1 ring-amber-200">
-          💶 Klientu nauda, kas palika pie tevis: <b>{eur(rows.reduce((t, r) => t + cashFor(r.b.id), 0))}</b> — atskaitīta no izmaksas
-        </p>
-      )}
       {payment && (
         <p className="mt-3 rounded-2xl bg-white px-4 py-3 text-sm ring-1 ring-line">
           {Number(payment.carry_in ?? 0) > 0 && <>No iepriekšējā mēneša: <b>{eur(Number(payment.carry_in))}</b> · </>}
@@ -155,14 +150,13 @@ export default async function MyPayPage({ searchParams }: { searchParams: Promis
           <p className="text-sm text-ink-soft">Šajā mēnesī tev pasākumu nav.</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[560px] text-sm">
+            <table className="w-full min-w-[440px] text-sm">
               <thead>
                 <tr className="text-left text-ink-soft">
                   <th className="pb-2 font-semibold">Datums</th>
                   <th className="pb-2 font-semibold">Pasākums</th>
                   <th className="pb-2 text-right font-semibold">Alga</th>
                   <th className="pb-2 text-right font-semibold">Ceļa izdevumi</th>
-                  <th className="pb-2 text-right font-semibold">Paņēmu naudu (€)</th>
                 </tr>
               </thead>
               <tbody>
@@ -181,13 +175,6 @@ export default async function MyPayPage({ searchParams }: { searchParams: Promis
                     </td>
                     <td className="py-2 text-right">{r.pay === null && !r.bonus.length ? <span className="text-ink-soft">vēl nav norādīta</span> : eur(Number(r.pay ?? 0) + r.bonus.reduce((a, x) => a + x.amount, 0))}</td>
                     <td className="py-2 text-right">{r.travel ? eur(r.travel) : "—"}</td>
-                    <td className="py-2 text-right">
-                      {/* Pati norāda, cik klienta naudas paņēma pie sevis */}
-                      <form action={reportMyCash.bind(null, r.b.id)} className="flex items-center justify-end gap-1.5">
-                        <input name="cash" defaultValue={cashFor(r.b.id) ? String(cashFor(r.b.id)).replace(".", ",") : ""} inputMode="decimal" placeholder="€" className={`${adminInput} max-w-20 text-right`} />
-                        <SubmitOnce className={adminSecondary}>OK</SubmitOnce>
-                      </form>
-                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -195,6 +182,46 @@ export default async function MyPayPage({ searchParams }: { searchParams: Promis
           </div>
         )}
       </section>
+
+      {/* Paņemtā nauda — klienta nauda, kas pēc pasākuma palika pie manis */}
+      {rows.length > 0 && (
+        <section className="mt-6 rounded-2xl bg-white p-4 ring-1 ring-line sm:p-5">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h3 className="text-base font-extrabold">💶 Paņemtā nauda</h3>
+            {rows.some((r) => cashFor(r.b.id)) && (
+              <p className="text-sm">
+                Kopā pie tevis: <b>{eur(rows.reduce((t, r) => t + cashFor(r.b.id), 0))}</b> <span className="text-ink-soft">· atskaitīts no izmaksas</span>
+              </p>
+            )}
+          </div>
+          <p className="mt-1 text-sm text-ink-soft">Ja pēc pasākuma klienta nauda palika pie tevis, ieraksti summu.</p>
+          <form action={reportMyCashAll} className="mt-3">
+            <ul className="divide-y divide-line">
+              {rows.map((r) => (
+                <li key={r.b.id} className="flex items-center justify-between gap-3 py-2">
+                  <span className="min-w-0 truncate text-sm">
+                    <span className="text-ink-soft">{r.b.event_date!.slice(8, 10)}.{r.b.event_date!.slice(5, 7)}.</span> <b>{r.title}</b>
+                  </span>
+                  <span className="flex shrink-0 items-center gap-1.5">
+                    <input type="hidden" name="booking" value={r.b.id} />
+                    <input
+                      name={`cash__${r.b.id}`}
+                      defaultValue={cashFor(r.b.id) ? String(cashFor(r.b.id)).replace(".", ",") : ""}
+                      inputMode="decimal"
+                      placeholder="0"
+                      className={`${adminInput} w-24 text-right`}
+                    />
+                    <span className="text-sm text-ink-soft">€</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <div className="mt-3">
+              <SubmitOnce className={adminSecondary}>Saglabāt</SubmitOnce>
+            </div>
+          </form>
+        </section>
+      )}
     </>
   );
 }
