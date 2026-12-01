@@ -1,4 +1,4 @@
-import { getT, setLocale } from "@/lib/i18n/server";
+import { getLocale, getT, setLocale } from "@/lib/i18n/server";
 import { asLocale } from "@/lib/i18n/config";
 import ServiceCard from "@/components/site/ServiceCard";
 import { CtaBand, Partners } from "@/components/site/sections";
@@ -16,7 +16,7 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
   setLocale(asLocale((await params).lang));
   return pageMetadata({
     path: "/uznemumiem",
-    title: t("Pasākumi uzņēmumiem un pašvaldībām"),
+    title: getLocale() === "lv" ? "Pasākumi uzņēmumiem, pašvaldībām un pilsētas svētkiem" : t("Pasākumi uzņēmumiem un pašvaldībām"),
     description:
       t("Lielformāta spēles, radošās darbnīcas, pasākumu vadīšana un organizēšana, mazuļu zona, sejas apgleznošana, putu ballīte, sporta spēles un izrādes uzņēmumiem visā Latvijā."),
   });
