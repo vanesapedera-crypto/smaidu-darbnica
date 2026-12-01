@@ -394,13 +394,18 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
                         </select>
                       </td>
                       <td className="py-1.5 pr-2">
+                        {/* Summa redzama uzreiz (standarta vai ievadītā); ja to maina — saglabājas kā ievadīta */}
+                        <input type="hidden" name={`std__${r.person}`} value={r.std ?? ""} />
                         <input
                           name={`pay__${r.person}`}
-                          defaultValue={val(r.ownPay)}
+                          defaultValue={val(r.pay)}
                           inputMode="decimal"
-                          placeholder={r.std !== null ? `${val(r.std)} (standarta)` : "—"}
-                          className={`${adminInput} max-w-32 ${r.pay === null ? "ring-2 ring-red-300" : ""}`}
+                          placeholder="—"
+                          className={`${adminInput} max-w-28 ${r.pay === null ? "ring-2 ring-red-300" : ""}`}
                         />
+                        <span className="mt-0.5 block text-[11px] text-ink-soft">
+                          {r.pay === null ? "nav standarta algas" : r.ownPay !== null && r.ownPay !== r.std ? "ievadīta ar roku" : `standarta · ${r.role === "paligs" ? "palīgs" : title}`}
+                        </span>
                       </td>
                       <td className="py-1.5 pr-2">
                         <input name={`travel__${r.person}`} defaultValue={val(r.travel)} inputMode="decimal" placeholder="0" className={`${adminInput} max-w-28`} />

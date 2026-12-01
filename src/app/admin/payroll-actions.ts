@@ -25,7 +25,8 @@ export async function savePayroll(bookingId: string, form: FormData) {
     booking_id: bookingId,
     person: p,
     name: String(form.get(`name__${p}`) ?? p).slice(0, 120),
-    pay: num(form.get(`pay__${p}`)),
+    // Ja summa sakrīt ar standarta algu — glabā tukšu (seko standarta algai, ja to vēlāk maina)
+    pay: ((v) => (v !== null && String(form.get(`std__${p}`) ?? "") !== "" && Math.abs(v - Number(form.get(`std__${p}`))) < 0.005 ? null : v))(num(form.get(`pay__${p}`))),
     travel: num(form.get(`travel__${p}`)), // tikai tam, kurš vada (nedala)
     role: role(form.get(`role__${p}`)),
     updated_at: new Date().toISOString(),

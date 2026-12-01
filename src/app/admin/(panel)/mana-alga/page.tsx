@@ -91,6 +91,8 @@ export default async function MyPayPage({ searchParams }: { searchParams: Promis
         title,
         // Keitai telpu nomā — tikai piemaksa par telpu tīrīšanu (nav animatore)
         pay: p?.pay ?? (myBonus(b).some((x) => x.label === "telpu tīrīšana") ? 0 : rateFor(b, p?.role)),
+        // No kurienes alga: ievadīta ar roku vai standarta (pēc programmas / lomas)
+        source: p?.pay != null ? "norādīja vadība" : myBonus(b).some((x) => x.label === "telpu tīrīšana") ? "telpu tīrīšana" : p?.role === "paligs" ? "standarta · palīgs" : "standarta alga",
         bonus: myBonus(b),
         travel: p && p.travel !== null ? Number(p.travel) : cars.filter((c) => c.booking_id === b.id).reduce((t, c) => t + Number(c.amount ?? 0), 0),
       };
@@ -176,7 +178,8 @@ export default async function MyPayPage({ searchParams }: { searchParams: Promis
                         </span>
                       ))}
                     </td>
-                    <td className="py-2 text-right">{r.pay === null && !r.bonus.length ? <span className="text-ink-soft">vēl nav norādīta</span> : eur(Number(r.pay ?? 0) + r.bonus.reduce((a, x) => a + x.amount, 0))}</td>
+                    <td className="py-2 text-right">{r.pay === null && !r.bonus.length ? <span className="text-ink-soft">vēl nav norādīta</span> : eur(Number(r.pay ?? 0) + r.bonus.reduce((a, x) => a + x.amount, 0))}
+                      <span className="block text-[11px] text-ink-soft">{r.source}</span></td>
                     <td className="py-2 text-right">{r.travel ? eur(r.travel) : "—"}</td>
                   </tr>
                 ))}
