@@ -71,6 +71,11 @@ export async function savePayroll(bookingId: string, form: FormData) {
     const { error: delErr } = await db.from("booking_cash").delete().eq("booking_id", bookingId);
     if (!delErr && cash.length) await db.from("booking_cash").insert(cash);
   }
+  // Vanesas administrēšana (5 €) šim pasākumam: atķeksēts — atzīme "admin:fee" (bez administrēšanas)
+  if (form.get("admin_fee_shown") === "1") {
+    if (form.get("admin_fee") === "1") await db.from("payroll").delete().eq("booking_id", bookingId).eq("person", "admin:fee");
+    else await db.from("payroll").upsert({ booking_id: bookingId, person: "admin:fee", name: "Bez administrēšanas", pay: null, travel: null, updated_at: new Date().toISOString() }, { onConflict: "booking_id,person" });
+  }
   const remove = form.getAll("remove").map(String).filter((p) => p.startsWith("x:"));
   if (remove.length) await db.from("payroll").delete().eq("booking_id", bookingId).in("person", remove);
   revalidatePath("/admin/algas");

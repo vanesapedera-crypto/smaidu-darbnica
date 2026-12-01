@@ -108,12 +108,15 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
       people = CALENDAR_HOSTS.filter((h) => names.includes(h.name)).map((h) => ({ person: h.email, name: h.name }));
     }
     // Keita telpu nomā — nav animatore: viņai tikai piemaksa par telpu tīrīšanu (zemāk), algu sarakstā neparādās
-    const bonuses = bonusesFor(b, privateSlugs);
+    // Vanesas 5 € administrēšana — var izslēgt konkrētam pasākumam (piem. lielie Ziemassvētku pasākumi neiet caur viņu)
+    const adminOff = saved.some((r) => r.booking_id === b.id && r.person === "admin:fee");
+    const adminPossible = bonusesFor(b, privateSlugs).some((x) => x.label === "administrēšana");
+    const bonuses = bonusesFor(b, privateSlugs).filter((x) => !(adminOff && x.label === "administrēšana"));
     if (bonuses.some((x) => x.label === "telpu tīrīšana")) people = people.filter((p) => !CALENDAR_VENUE.includes(p.person));
     // Aizvietotie (role "aizvietots") — algu sarakstā vairs nav; viņu vietā ielikts cits (saglabāta rinda)
     const replaced = new Set(saved.filter((r) => r.booking_id === b.id && r.role === "aizvietots").map((r) => r.person));
     people = people.filter((p) => !replaced.has(p.person));
-    const extras = saved.filter((r) => r.booking_id === b.id && r.role !== "aizvietots" && (r.person.startsWith("x:") || !people.some((p) => p.person === r.person))).map((r) => ({ person: r.person, name: r.name }));
+    const extras = saved.filter((r) => r.booking_id === b.id && r.role !== "aizvietots" && !r.person.startsWith("admin:") && (r.person.startsWith("x:") || !people.some((p) => p.person === r.person))).map((r) => ({ person: r.person, name: r.name }));
     // "Citi cilvēki" no rezervācijas (piem. Ramona) — arī algu sarakstā
     const others = othersOf(b.message).split(/,\s*/).filter(Boolean).map((n) => ({ person: `x:${n}`, name: n }));
     extras.push(...others);
@@ -137,7 +140,7 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
     const title = b.inquiry_type === "business" ? b.company_name || titles.get(slug) || "Pasākums" : [atStudio(b.location) && "Telpu noma", titles.get(slug)].filter(Boolean).join(" + ") || "Pasākums";
     const who = b.inquiry_type === "business" ? "" : b.parent_name || "";
     const cash = allCash.filter((c) => c.booking_id === b.id);
-    return { b, title, who, rows, cars, bonuses, cash };
+    return { b, title, who, rows, cars, bonuses, cash, adminOff, adminPossible };
   });
 
   // Kopsavilkums pa cilvēkiem
@@ -397,7 +400,7 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
 
       {/* Pasākumi */}
       <section className="mt-6 space-y-4">
-        {events.map(({ b, title, who, rows, cars, bonuses, cash }) => (
+        {events.map(({ b, title, who, rows, cars, bonuses, cash, adminOff, adminPossible }) => (
           <div key={b.id} id={`ev-${b.id}`} className="scroll-mt-24 rounded-2xl bg-white p-4 ring-1 ring-line sm:p-5">
           <form action={savePayroll.bind(null, b.id)}>
             <p className="font-bold">
@@ -444,7 +447,16 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
                 Vajadzīgs palīgs ({atStudio(b.location) ? `${b.children_count} bērni` : "izbraukums"}) — atzīmējiet lomu “Palīgs”
               </p>
             ) : null}
-            {bonuses.length ? <p className="text-xs text-ink-soft">{bonuses.map((x) => `+ ${x.name} — ${x.label} ${eur(x.amount)}`).join(" · ")}</p> : null}
+            {bonuses.filter((x) => x.label !== "administrēšana").length ? (
+              <p className="text-xs text-ink-soft">{bonuses.filter((x) => x.label !== "administrēšana").map((x) => `+ ${x.name} — ${x.label} ${eur(x.amount)}`).join(" · ")}</p>
+            ) : null}
+            {adminPossible && (
+              <label className="mt-0.5 inline-flex cursor-pointer items-center gap-1.5 text-xs text-ink-soft">
+                <input type="hidden" name="admin_fee_shown" value="1" />
+                <input type="checkbox" name="admin_fee" value="1" defaultChecked={!adminOff} className="size-3.5 accent-brand" />
+                Vanesai administrēšana {eur(ADMIN_FEE)}
+              </label>
+            )}
             {b.travel_cost ? (
               <p className="text-xs text-ink-soft">
                 Ceļa izdevumi rezervācijā: {eur(Number(b.travel_cost))} — ierakstiet tam, kurš vada (netiek dalīti)
