@@ -34,6 +34,12 @@ export async function savePayroll(bookingId: string, form: FormData) {
   // Aizvietošana: "Madaras vietā aizbrauca Agija" — Madaru izslēdz, Agija saņem viņas algu un ceļa izdevumus
   for (const p of persons) {
     const swap = String(form.get(`swap__${p}`) ?? "");
+    // "Nepiedalījās" — izņem no algām (piem. viņas vietā bija ārējs cilvēks, pievienots ar "+ cits cilvēks")
+    if (swap === "__none__") {
+      const k = rows.findIndex((r) => r.person === p);
+      if (k >= 0) rows[k] = { ...rows[k], pay: null, travel: null, role: REPLACED as never };
+      continue;
+    }
     const host = CALENDAR_HOSTS.find((h) => h.email === swap);
     if (!host || swap === p) continue;
     const i = rows.findIndex((r) => r.person === p);

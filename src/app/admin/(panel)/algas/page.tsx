@@ -322,6 +322,7 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
                                 {h.name}
                               </option>
                             ))}
+                            <option value="__none__">— nepiedalījās (izņemt)</option>
                           </select>
                         )}
                       </td>
