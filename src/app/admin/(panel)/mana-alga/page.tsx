@@ -35,7 +35,7 @@ export default async function MyPayPage({ searchParams }: { searchParams: Promis
   const db = supabaseAdmin();
   if (!db) return <PageHeader title="Mana alga" description="Pagaidām nav pieejams." />;
 
-  const [{ data: bData }, { data: staffData }, { data: payData }, { data: rateData }, { data: carData }, privateS, businessS, { data: mbData }, { data: ppData }] = await Promise.all([
+  const [{ data: bData }, { data: staffData }, { data: payData }, { data: rateData }, { data: carData }, privateS, businessS, { data: mbData }, { data: ppData }, { data: cashData }] = await Promise.all([
     db.from("bookings").select("*").eq("status", "Apstiprināta").gte("event_date", `${month}-01`).lt("event_date", `${shift(1)}-01`).order("event_date").order("event_time"),
     db.from("booking_staff").select("booking_id, email, status").eq("email", me),
     db.from("payroll").select("*").eq("person", me),
@@ -47,7 +47,11 @@ export default async function MyPayPage({ searchParams }: { searchParams: Promis
     myName ? db.from("payroll_bonuses").select("amount, note").eq("month", month).eq("person", myName).maybeSingle() : Promise.resolve({ data: null }),
     // Izmaksāts šomēnes un atlikums (ievada priekšniecība)
     myName ? db.from("payroll_payments").select("paid, carry_in, balance").eq("month", month).eq("person", myName).maybeSingle() : Promise.resolve({ data: null }),
+    // Klienta nauda, kas pēc pasākuma palika pie manis (atskaita no izmaksas)
+    myName ? db.from("booking_cash").select("booking_id, amount").eq("person", myName) : Promise.resolve({ data: [] }),
   ]);
+  const myCash = (cashData ?? []) as { booking_id: string; amount: number | null }[];
+  const cashFor = (id: string) => myCash.filter((c) => c.booking_id === id).reduce((t, c) => t + Number(c.amount ?? 0), 0);
   const payment = (ppData ?? null) as { paid: number | null; carry_in: number | null; balance: number | null } | null;
   const monthBonus = (mbData ?? null) as { amount: number | null; note: string | null } | null;
   const extra = Number(monthBonus?.amount ?? 0);
@@ -119,6 +123,11 @@ export default async function MyPayPage({ searchParams }: { searchParams: Promis
           </div>
         ))}
       </section>
+      {rows.some((r) => cashFor(r.b.id)) && (
+        <p className="mt-3 rounded-2xl bg-amber-50 px-4 py-3 text-sm ring-1 ring-amber-200">
+          💶 Klientu nauda, kas palika pie tevis: <b>{eur(rows.reduce((t, r) => t + cashFor(r.b.id), 0))}</b> — atskaitīta no izmaksas
+        </p>
+      )}
       {payment && (
         <p className="mt-3 rounded-2xl bg-white px-4 py-3 text-sm ring-1 ring-line">
           {Number(payment.carry_in ?? 0) > 0 && <>No iepriekšējā mēneša: <b>{eur(Number(payment.carry_in))}</b> · </>}
@@ -151,6 +160,7 @@ export default async function MyPayPage({ searchParams }: { searchParams: Promis
                   <th className="pb-2 font-semibold">Pasākums</th>
                   <th className="pb-2 text-right font-semibold">Alga</th>
                   <th className="pb-2 text-right font-semibold">Ceļa izdevumi</th>
+                  <th className="pb-2 text-right font-semibold">Nauda pie tevis</th>
                 </tr>
               </thead>
               <tbody>
@@ -169,6 +179,7 @@ export default async function MyPayPage({ searchParams }: { searchParams: Promis
                     </td>
                     <td className="py-2 text-right">{r.pay === null && !r.bonus.length ? <span className="text-ink-soft">vēl nav norādīta</span> : eur(Number(r.pay ?? 0) + r.bonus.reduce((a, x) => a + x.amount, 0))}</td>
                     <td className="py-2 text-right">{r.travel ? eur(r.travel) : "—"}</td>
+                    <td className="py-2 text-right">{cashFor(r.b.id) ? `− ${eur(cashFor(r.b.id))}` : "—"}</td>
                   </tr>
                 ))}
               </tbody>
