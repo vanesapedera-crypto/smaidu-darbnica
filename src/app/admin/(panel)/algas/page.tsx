@@ -255,12 +255,27 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
                       <span className="font-semibold text-ink">🎨 {ws.join(", ")}</span>
                     )}
                   </p>
-                  {text && (
-                    <details className="mt-1">
-                      <summary className="cursor-pointer font-semibold hover:text-ink">Vairāk informācijas</summary>
-                      <p className="mt-1 whitespace-pre-line rounded-lg bg-surface/60 p-2 text-ink">{text}</p>
-                    </details>
-                  )}
+                  <details className="mt-1">
+                    <summary className="cursor-pointer font-semibold hover:text-ink">Vairāk informācijas</summary>
+                    <dl className="mt-1 grid gap-x-4 gap-y-1 rounded-lg bg-surface/60 p-2 text-ink sm:grid-cols-[auto_1fr]">
+                      {(
+                        [
+                          ["Uzņēmums / iestāde", b.company_name],
+                          ["Kontaktpersona", b.parent_name],
+                          ["Vieta", atStudio(b.location) ? "Smaidu Darbnīca" : [b.location !== "Izbraukums" ? b.location : null, b.event_city, b.address].filter(Boolean).join(", ")],
+                          ["Bērni / dalībnieki", b.children_count ?? b.participants],
+                          ["Informācija", text],
+                        ] as [string, React.ReactNode][]
+                      )
+                        .filter(([, v]) => v !== null && v !== undefined && v !== "")
+                        .map(([k, v]) => (
+                          <div key={k} className="contents">
+                            <dt className="text-ink-soft">{k}</dt>
+                            <dd className="whitespace-pre-line">{v}</dd>
+                          </div>
+                        ))}
+                    </dl>
+                  </details>
                 </div>
               );
             })()}
