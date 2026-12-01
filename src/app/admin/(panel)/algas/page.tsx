@@ -245,16 +245,12 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
               {who && <span className="font-normal text-ink-soft"> · {who}</span>}
             </p>
             {(() => {
-              // Īsi: kur, cik bērnu, kādas radošās darbnīcas; zem "Vairāk" — viss rezervācijas teksts
-              const place = atStudio(b.location) ? "Smaidu Darbnīcā" : [b.event_city, b.address].filter(Boolean).join(", ") || b.location || "";
-              const kids = b.children_count ?? b.participants;
+              // Īsi: kādas radošās darbnīcas; zem "Vairāk" — viss rezervācijas teksts
               const ws = workshopsIn(`${b.message ?? ""} ${b.company_name ?? ""}`);
               const text = editableMessage(b.message).trim();
               return (
                 <div className="mt-1 text-xs text-ink-soft">
                   <p className="flex flex-wrap gap-x-3 gap-y-0.5">
-                    {place && <span>📍 {place}</span>}
-                    {kids ? <span>👧 {kids} {b.inquiry_type === "business" ? "dalībnieki" : "bērni"}</span> : null}
                     {ws.length > 0 && (
                       <span className="font-semibold text-ink">🎨 {ws.join(", ")}</span>
                     )}
