@@ -352,6 +352,8 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
                 {cars.length ? ` · brauc: ${cars.map((c) => c.driver_name).join(", ")}` : ""}
               </p>
             ) : null}
+            {/* Tikai telpu noma (bez programmas) — algu tabulu nerāda: Keitai automātiski 20 € par telpu tīrīšanu */}
+            {atStudio(b.location) && b.inquiry_type !== "business" && !(b.program || b.service_slug) && !rows.length ? null : (
             <div className="mt-3 overflow-x-auto">
               <table className="w-full min-w-[460px] text-sm">
                 <thead>
@@ -445,6 +447,7 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
                 </tbody>
               </table>
             </div>
+            )}
             {/* Klienta nauda, kas palika pie animatores — atskaita no viņas izmaksas */}
             <div className="mt-3 rounded-xl bg-surface/60 p-3">
               <p className="text-xs font-extrabold">
