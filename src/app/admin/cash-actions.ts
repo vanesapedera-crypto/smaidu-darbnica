@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { requireMember } from "@/lib/auth";
 import { hostsOf } from "@/lib/bookings";
-import { CALENDAR_HOSTS, staffEmailOf } from "@/lib/calendar";
+import { CALENDAR_HOSTS, staffEmailOf, withVenueStaff } from "@/lib/calendar";
 import { pushToAdmin } from "@/lib/push";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 
@@ -25,16 +25,18 @@ async function reportOne(bookingId: string, form: FormData) {
 
   // Vai viņa šajā pasākumā piedalās
   const [{ data: b }, { data: staff }, { data: pay }] = await Promise.all([
-    db.from("bookings").select("id, message, company_name, parent_name, event_date").eq("id", bookingId).maybeSingle(),
+    db.from("bookings").select("id, message, company_name, parent_name, event_date, location, inquiry_type").eq("id", bookingId).maybeSingle(),
     db.from("booking_staff").select("status").eq("booking_id", bookingId).eq("email", me).maybeSingle(),
     db.from("payroll").select("role").eq("booking_id", bookingId).eq("person", me).maybeSingle(),
   ]);
   if (!b) return;
-  const bk = b as { message: string | null; company_name: string | null; parent_name: string | null; event_date: string | null };
+  const bk = b as { message: string | null; company_name: string | null; parent_name: string | null; event_date: string | null; location: string | null; inquiry_type: string | null };
   const inIt =
     (staff && (staff as { status: string }).status !== "nevar") ||
     (pay && (pay as { role: string | null }).role !== "aizvietots") ||
-    hostsOf(bk.message).split(/,\s*/).includes(myName);
+    hostsOf(bk.message).split(/,\s*/).includes(myName) ||
+    // Keita telpu nomā — vienmēr (arī ja nav atzīmēta)
+    withVenueStaff(bk as never, []).includes(me);
   if (!inIt) return;
 
   await db.from("booking_cash").delete().eq("booking_id", bookingId).eq("person", myName);
