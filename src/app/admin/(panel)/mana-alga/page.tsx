@@ -7,7 +7,9 @@ import { getServices } from "@/lib/content/queries";
 import { timeLabel } from "@/lib/dates";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import PageHeader from "@/components/admin/PageHeader";
-import { adminSecondary } from "@/components/admin/styles";
+import { adminInput, adminSecondary } from "@/components/admin/styles";
+import SubmitOnce from "@/components/admin/SubmitOnce";
+import { reportMyCash } from "@/app/admin/cash-actions";
 import { bonusesFor, helperPay } from "@/lib/payroll";
 
 export const metadata = { title: "Mana alga" };
@@ -153,14 +155,14 @@ export default async function MyPayPage({ searchParams }: { searchParams: Promis
           <p className="text-sm text-ink-soft">Šajā mēnesī tev pasākumu nav.</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[440px] text-sm">
+            <table className="w-full min-w-[560px] text-sm">
               <thead>
                 <tr className="text-left text-ink-soft">
                   <th className="pb-2 font-semibold">Datums</th>
                   <th className="pb-2 font-semibold">Pasākums</th>
                   <th className="pb-2 text-right font-semibold">Alga</th>
                   <th className="pb-2 text-right font-semibold">Ceļa izdevumi</th>
-                  <th className="pb-2 text-right font-semibold">Nauda pie tevis</th>
+                  <th className="pb-2 text-right font-semibold">Paņēmu naudu (€)</th>
                 </tr>
               </thead>
               <tbody>
@@ -179,7 +181,13 @@ export default async function MyPayPage({ searchParams }: { searchParams: Promis
                     </td>
                     <td className="py-2 text-right">{r.pay === null && !r.bonus.length ? <span className="text-ink-soft">vēl nav norādīta</span> : eur(Number(r.pay ?? 0) + r.bonus.reduce((a, x) => a + x.amount, 0))}</td>
                     <td className="py-2 text-right">{r.travel ? eur(r.travel) : "—"}</td>
-                    <td className="py-2 text-right">{cashFor(r.b.id) ? `− ${eur(cashFor(r.b.id))}` : "—"}</td>
+                    <td className="py-2 text-right">
+                      {/* Pati norāda, cik klienta naudas paņēma pie sevis */}
+                      <form action={reportMyCash.bind(null, r.b.id)} className="flex items-center justify-end gap-1.5">
+                        <input name="cash" defaultValue={cashFor(r.b.id) ? String(cashFor(r.b.id)).replace(".", ",") : ""} inputMode="decimal" placeholder="€" className={`${adminInput} max-w-20 text-right`} />
+                        <SubmitOnce className={adminSecondary}>OK</SubmitOnce>
+                      </form>
+                    </td>
                   </tr>
                 ))}
               </tbody>
