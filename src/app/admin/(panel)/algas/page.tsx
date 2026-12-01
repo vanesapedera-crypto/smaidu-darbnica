@@ -37,6 +37,14 @@ type Staff = { booking_id: string; email: string; name: string; status: string }
  * 5 € Vanesai par privātpersonu izklaides programmām, 20 € Keitai par grīdu tīrīšanu telpu nomā).
  * Augšā — kopsavilkums pa cilvēkiem.
  */
+/** Pirmais mēnesis, kura algas skaita panelī (iepriekšējiem — tikai ievadītais atlikums, piem. oktobris) */
+const PAYROLL_START = "2026-11";
+const nextMonth = (mm: string) => {
+  const d = new Date(`${mm}-01T12:00:00Z`);
+  d.setUTCMonth(d.getUTCMonth() + 1);
+  return d.toISOString().slice(0, 7);
+};
+
 export default async function PayrollPage({ searchParams }: { searchParams: Promise<{ m?: string; kas?: string }> }) {
   const { db } = await requireSection("kalendars", true);
   const { m, kas } = await searchParams;
@@ -50,33 +58,32 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
   };
   const end = `${shift(1)}-01`;
 
-  const [{ data: bData }, payRes, rateRes, { data: staffData }, privateS, businessS, carsRes, bonusRes, paidRes, prevRes, cashRes] = await Promise.all([
-    db.from("bookings").select("*").eq("status", "Apstiprināta").gte("event_date", `${month}-01`).lt("event_date", end).order("event_date").order("event_time"),
+  // Kopīgie dati (visiem mēnešiem)
+  const [payRes, rateRes, { data: staffData }, privateS, businessS, carsRes, cashRes, allPayRes, { data: rangeData }, rangeBonusRes] = await Promise.all([
     db.from("payroll").select("*"),
     db.from("pay_rates").select("key, title, amount"),
     db.from("booking_staff").select("booking_id, email, name, status"),
     getServices("private"),
     getServices("business"),
     db.from("booking_cars").select("booking_id, driver, driver_name, amount, note").order("created_at"),
-    db.from("payroll_bonuses").select("person, amount, note").eq("month", month),
-    // Izmaksas: šis mēnesis un iepriekšējie (atlikums pāriet uz nākamo mēnesi)
-    db.from("payroll_payments").select("person, paid, carry_in, balance").eq("month", month),
-    db.from("payroll_payments").select("person, month, balance").lt("month", month).order("month", { ascending: false }),
     // Klienta nauda, kas pēc pasākuma palika pie animatores (var sadalīt uz vairākām)
     db.from("booking_cash").select("*"),
+    // Izmaksas visos mēnešos (atlikums pāriet uz nākamo mēnesi)
+    db.from("payroll_payments").select("person, month, paid, carry_in, balance").lte("month", month).order("month"),
+    // Pasākumi no sistēmas sākuma līdz šī mēneša beigām — lai neizmaksātā alga pārietu automātiski
+    db.from("bookings").select("*").eq("status", "Apstiprināta").gte("event_date", `${month < PAYROLL_START ? month : PAYROLL_START}-01`).lt("event_date", end).order("event_date").order("event_time"),
+    db.from("payroll_bonuses").select("month, person, amount, note").gte("month", month < PAYROLL_START ? month : PAYROLL_START).lte("month", month),
   ]);
-  const allCash = (missingTable(cashRes.error) ? [] : (cashRes.data ?? [])) as { booking_id: string; person: string; amount: number | null; note?: string | null }[];
-  type Paid = { person: string; paid: number | null; carry_in: number | null; balance: number | null };
-  const paidNow = new Map(((missingTable(paidRes.error) ? [] : (paidRes.data ?? [])) as Paid[]).map((r) => [r.person, r]));
-  // Neizmaksātais no iepriekšējiem mēnešiem — pēdējā saglabātā mēneša atlikums
-  const carry = new Map<string, number>();
-  for (const r of (missingTable(prevRes.error) ? [] : (prevRes.data ?? [])) as { person: string; balance: number | null }[])
-    if (!carry.has(r.person)) carry.set(r.person, Number(r.balance ?? 0));
-  // Piemaksa par mēnesi (ievada priekšniecība); ja tabulas vēl nav — tukšs
-  const monthBonus = new Map(((missingTable(bonusRes.error) ? [] : (bonusRes.data ?? [])) as { person: string; amount: number | null; note: string | null }[]).map((r) => [r.person, r]));
   if (missingTable(payRes.error) || missingTable(rateRes.error)) return <MigrationNotice title="Algas" file="20261124090000_payroll.sql" />;
+  const allCash = (missingTable(cashRes.error) ? [] : (cashRes.data ?? [])) as { booking_id: string; person: string; amount: number | null; note?: string | null }[];
+  type Paid = { person: string; month: string; paid: number | null; carry_in: number | null; balance: number | null };
+  const allPayments = (missingTable(allPayRes.error) ? [] : (allPayRes.data ?? [])) as Paid[];
+  const paidNow = new Map(allPayments.filter((r) => r.month === month).map((r) => [r.person, r]));
+  const allBonuses = (missingTable(rangeBonusRes.error) ? [] : (rangeBonusRes.data ?? [])) as { month: string; person: string; amount: number | null; note: string | null }[];
+  const monthBonus = new Map(allBonuses.filter((r) => r.month === month).map((r) => [r.person, r]));
+  const allBookings = (rangeData ?? []) as Booking[];
+  const bookings = allBookings.filter((b) => (b.event_date ?? "").startsWith(month));
 
-  const bookings = (bData ?? []) as Booking[];
   const saved = (payRes.data ?? []) as PayRow[];
   const rates = new Map(((rateRes.data ?? []) as Rate[]).map((r) => [r.key, r]));
   const staff = (staffData ?? []) as Staff[];
@@ -100,7 +107,7 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
   };
 
   // Katram pasākumam — dalībnieki ar algu un ceļa izdevumiem (saglabātais vai noklusējums)
-  const events = bookings.map((b) => {
+  const eventOf = (b: Booking) => {
     const mine = staff.filter((s) => s.booking_id === b.id && s.status !== "nevar");
     let people: { person: string; name: string }[] = mine.map((s) => ({ person: s.email.toLowerCase(), name: s.name }));
     if (!people.length) {
@@ -141,50 +148,73 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
     const who = b.inquiry_type === "business" ? "" : b.parent_name || "";
     const cash = allCash.filter((c) => c.booking_id === b.id);
     return { b, title, who, rows, cars, bonuses, cash, adminOff, adminPossible };
-  });
+  };
+  const events = bookings.map(eventOf);
 
-  // Kopsavilkums pa cilvēkiem
+  // Kopsavilkums pa cilvēkiem (viena mēneša; bez iepriekšējā atlikuma)
   type Total = { name: string; events: number; pay: number; travel: number; admin: number; extra: number; note: string; cash: number };
-  const totals = new Map<string, Total>();
-  const get = (name: string): Total => totals.get(name) ?? { name, events: 0, pay: 0, travel: 0, admin: 0, extra: 0, note: "", cash: 0 };
-  for (const e of events) {
-    for (const r of e.rows) {
-      const t = get(r.name);
-      t.events += 1;
-      t.pay += Number(r.pay ?? 0);
-      t.travel += Number(r.travel ?? 0);
-      totals.set(r.name, t);
+  const totalsOf = (evs: ReturnType<typeof eventOf>[], bonusRows: { person: string; amount: number | null; note: string | null }[]) => {
+    const totals = new Map<string, Total>();
+    const get = (name: string): Total => totals.get(name) ?? { name, events: 0, pay: 0, travel: 0, admin: 0, extra: 0, note: "", cash: 0 };
+    for (const e of evs) {
+      for (const r of e.rows) {
+        const t = get(r.name);
+        t.events += 1;
+        t.pay += Number(r.pay ?? 0);
+        t.travel += Number(r.travel ?? 0);
+        totals.set(r.name, t);
+      }
+      for (const x of e.bonuses) {
+        const t = get(x.name);
+        if (!e.rows.some((r) => r.name === x.name)) t.events += 1;
+        // Automātiskās piemaksas (administrēšana, telpu tīrīšana) — daļa no algas
+        t.pay += x.amount;
+        totals.set(x.name, t);
+      }
+      // Klienta nauda, kas palika pie cilvēka — atskaita no izmaksas
+      for (const c of e.cash) {
+        const t = get(c.person);
+        t.cash += Number(c.amount ?? 0);
+        totals.set(c.person, t);
+      }
     }
-    for (const x of e.bonuses) {
-      const t = get(x.name);
-      if (!e.rows.some((r) => r.name === x.name)) t.events += 1;
-      // Automātiskās piemaksas (administrēšana, telpu tīrīšana) — daļa no algas
-      t.pay += x.amount;
-      totals.set(x.name, t);
+    // Vanesai — administrēšanas maksa un LMT mēnesī
+    {
+      const t = get("Vanesa");
+      t.pay += ADMIN_MONTHLY + PHONE_MONTHLY;
+      totals.set("Vanesa", t);
     }
-  }
-  // Vanesai — administrēšanas maksa mēnesī
-  {
-    const t = get("Vanesa");
-    t.pay += ADMIN_MONTHLY + PHONE_MONTHLY;
-    totals.set("Vanesa", t);
-  }
-  for (const [name, r] of monthBonus) {
-    const t = get(name);
-    t.extra = Number(r.amount ?? 0);
-    t.note = r.note ?? "";
-    totals.set(name, t);
-  }
-  // Klienta nauda, kas palika pie cilvēka šī mēneša pasākumos — atskaita no izmaksas
-  for (const e of events)
-    for (const c of e.cash) {
-      const t = get(c.person);
-      t.cash += Number(c.amount ?? 0);
-      totals.set(c.person, t);
+    for (const r of bonusRows) {
+      const t = get(r.person);
+      t.extra = Number(r.amount ?? 0);
+      t.note = r.note ?? "";
+      totals.set(r.person, t);
     }
-  // Arī tie, kam palicis neizmaksāts atlikums, bet šomēnes pasākumu nav
-  for (const [name, c] of carry) if (c > 0.004 && !totals.has(name)) totals.set(name, get(name));
+    return totals;
+  };
   const all = (t: Total) => t.pay + t.travel + t.admin + t.extra;
+
+  // Neizmaksātais no iepriekšējiem mēnešiem: saglabātais atlikums; ja mēnesī izmaksa nav ievadīta — visa tā mēneša summa pāriet tālāk
+  const carry = new Map<string, number>();
+  for (const r of allPayments.filter((x) => x.month < PAYROLL_START)) carry.set(r.person, Number(r.balance ?? 0));
+  for (let mm = PAYROLL_START; mm < month; mm = nextMonth(mm)) {
+    const evs = allBookings.filter((b) => (b.event_date ?? "").startsWith(mm)).map(eventOf);
+    const tm = totalsOf(evs, allBonuses.filter((r) => r.month === mm));
+    const names = new Set([...tm.keys(), ...carry.keys(), ...allPayments.filter((x) => x.month === mm).map((x) => x.person)]);
+    for (const name of names) {
+      const rec = allPayments.find((x) => x.month === mm && x.person === name);
+      if (rec) carry.set(name, Number(rec.balance ?? 0));
+      else {
+        const t = tm.get(name);
+        carry.set(name, Math.round(((carry.get(name) ?? 0) + (t ? all(t) - t.cash : 0)) * 100) / 100);
+      }
+    }
+  }
+
+  const totals = totalsOf(events, [...monthBonus.values()]);
+  const get = (name: string): Total => totals.get(name) ?? { name, events: 0, pay: 0, travel: 0, admin: 0, extra: 0, note: "", cash: 0 };
+  // Arī tie, kam palicis neizmaksāts atlikums, bet šomēnes pasākumu nav
+  for (const [name, c] of carry) if (Math.abs(c) > 0.004 && !totals.has(name)) totals.set(name, get(name));
   const carryOf = (name: string) => carry.get(name) ?? 0;
   const dueOf = (t: Total) => Math.round((all(t) + carryOf(t.name) - t.cash) * 100) / 100;
   const summary = [...totals.values()].sort((a, b) => all(b) - all(a));
