@@ -1,6 +1,7 @@
 import Link from "next/link";
+import { Fragment } from "react";
 import { cn } from "@/lib/utils";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { requireSection } from "@/lib/auth";
 import { atStudio, editableMessage, hostsOf, othersOf, type Booking } from "@/lib/bookings";
 import { CALENDAR_HOSTS, CALENDAR_VENUE } from "@/lib/calendar";
@@ -36,9 +37,9 @@ type Staff = { booking_id: string; email: string; name: string; status: string }
  * 5 € Vanesai par privātpersonu izklaides programmām, 20 € Keitai par grīdu tīrīšanu telpu nomā).
  * Augšā — kopsavilkums pa cilvēkiem.
  */
-export default async function PayrollPage({ searchParams }: { searchParams: Promise<{ m?: string }> }) {
+export default async function PayrollPage({ searchParams }: { searchParams: Promise<{ m?: string; kas?: string }> }) {
   const { db } = await requireSection("kalendars", true);
-  const { m } = await searchParams;
+  const { m, kas } = await searchParams;
   const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Riga" });
   const month = m && /^\d{4}-\d{2}$/.test(m) ? m : today.slice(0, 7);
   const first = new Date(`${month}-01T12:00:00Z`);
@@ -231,8 +232,18 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
               </thead>
               <tbody>
                 {summary.map((t) => (
-                  <tr key={t.name} className="border-t border-line">
-                    <td className="py-2 font-bold">{t.name}</td>
+                  <Fragment key={t.name}>
+                  <tr className={cn("border-t border-line", kas === t.name && "bg-brand-soft/50")}>
+                    <td className="py-2 font-bold">
+                      {/* Uzspiežot — šī cilvēka izmaksas pa pasākumiem */}
+                      <Link
+                        href={kas === t.name ? `/admin/algas?m=${month}` : `/admin/algas?m=${month}&kas=${encodeURIComponent(t.name)}#kas`}
+                        className="inline-flex items-center gap-1 underline decoration-line decoration-2 underline-offset-4 hover:decoration-ink"
+                      >
+                        {t.name}
+                        <ChevronDown className={cn("size-3.5 transition-transform", kas === t.name && "rotate-180")} aria-hidden />
+                      </Link>
+                    </td>
                     <td className="py-2">{t.events}</td>
                     <td className="py-2 text-right">{eur(t.pay)}</td>
                     <td className="py-2 text-right">{eur(t.travel)}</td>
@@ -267,6 +278,94 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
                       );
                     })()}
                   </tr>
+                  {kas === t.name && (
+                    <tr id="kas">
+                      <td colSpan={10} className="pb-3">
+                        {(() => {
+                          // Izmaksas pa pasākumiem šim cilvēkam
+                          const lines = events
+                            .map((e) => {
+                              const r = e.rows.find((x) => x.name === t.name);
+                              const bonus = e.bonuses.filter((x) => x.name === t.name).reduce((a, x) => a + x.amount, 0);
+                              const bonusLabel = e.bonuses.filter((x) => x.name === t.name).map((x) => x.label).join(", ");
+                              const cashHeld = e.cash.filter((c) => c.person === t.name).reduce((a, c) => a + Number(c.amount ?? 0), 0);
+                              if (!r && !bonus && !cashHeld) return null;
+                              const pay = Number(r?.pay ?? 0);
+                              const travel = Number(r?.travel ?? 0);
+                              return { e, r, pay, travel, bonus, bonusLabel, cashHeld, total: pay + travel + bonus };
+                            })
+                            .filter((x): x is NonNullable<typeof x> => Boolean(x));
+                          const monthly = t.name === "Vanesa" ? ADMIN_MONTHLY + PHONE_MONTHLY : 0;
+                          return (
+                            <div className="rounded-xl bg-surface/60 p-3 ring-1 ring-line">
+                              <table className="w-full text-xs">
+                                <thead>
+                                  <tr className="text-left text-ink-soft">
+                                    <th className="pb-1 font-semibold">Datums</th>
+                                    <th className="pb-1 font-semibold">Pasākums</th>
+                                    <th className="pb-1 text-right font-semibold">Alga</th>
+                                    <th className="pb-1 text-right font-semibold">Ceļa izd.</th>
+                                    <th className="pb-1 text-right font-semibold">Piemaksas</th>
+                                    <th className="pb-1 text-right font-semibold">Nauda pie viņas</th>
+                                    <th className="pb-1 text-right font-semibold">Kopā</th>
+                                  </tr>
+                                </thead>
+                                <tbody>
+                                  {lines.map((l) => (
+                                    <tr key={l.e.b.id} className="border-t border-line">
+                                      <td className="py-1 pr-2 whitespace-nowrap">
+                                        {l.e.b.event_date!.slice(8, 10)}.{l.e.b.event_date!.slice(5, 7)}. {timeLabel(l.e.b.event_time, l.e.b.inquiry_type === "business" ? null : l.e.b.location).slice(0, 5)}
+                                      </td>
+                                      <td className="py-1 pr-2">
+                                        <a href={`#ev-${l.e.b.id}`} className="font-semibold hover:underline">{l.e.title}</a>
+                                        {l.e.who && <span className="text-ink-soft"> · {l.e.who}</span>}
+                                        {l.r?.role === "paligs" && <span className="text-ink-soft"> · palīgs</span>}
+                                      </td>
+                                      <td className="py-1 text-right">{l.r ? eur(l.pay) : "—"}</td>
+                                      <td className="py-1 text-right">{l.travel ? eur(l.travel) : "—"}</td>
+                                      <td className="py-1 text-right" title={l.bonusLabel}>{l.bonus ? eur(l.bonus) : "—"}</td>
+                                      <td className="py-1 text-right">{l.cashHeld ? `− ${eur(l.cashHeld)}` : "—"}</td>
+                                      <td className="py-1 text-right font-bold">{eur(l.total)}</td>
+                                    </tr>
+                                  ))}
+                                  {monthly > 0 && (
+                                    <tr className="border-t border-line">
+                                      <td className="py-1" />
+                                      <td className="py-1 pr-2">Administrēšana + LMT (mēnesī)</td>
+                                      <td colSpan={4} />
+                                      <td className="py-1 text-right font-bold">{eur(monthly)}</td>
+                                    </tr>
+                                  )}
+                                  {t.extra > 0 && (
+                                    <tr className="border-t border-line">
+                                      <td className="py-1" />
+                                      <td className="py-1 pr-2">Piemaksa par mēnesi{t.note ? ` — ${t.note}` : ""}</td>
+                                      <td colSpan={4} />
+                                      <td className="py-1 text-right font-bold">{eur(t.extra)}</td>
+                                    </tr>
+                                  )}
+                                  {carryOf(t.name) !== 0 && (
+                                    <tr className="border-t border-line">
+                                      <td className="py-1" />
+                                      <td className="py-1 pr-2">Neizmaksāts no iepriekšējā mēneša</td>
+                                      <td colSpan={4} />
+                                      <td className="py-1 text-right font-bold">{eur(carryOf(t.name))}</td>
+                                    </tr>
+                                  )}
+                                  <tr className="border-t-2 border-ink">
+                                    <td className="pt-1 font-extrabold" colSpan={5}>Izmaksai</td>
+                                    <td className="pt-1 text-right">{t.cash ? `− ${eur(t.cash)}` : ""}</td>
+                                    <td className="pt-1 text-right font-extrabold">{eur(dueOf(t))}</td>
+                                  </tr>
+                                </tbody>
+                              </table>
+                            </div>
+                          );
+                        })()}
+                      </td>
+                    </tr>
+                  )}
+                  </Fragment>
                 ))}
                 <tr className="border-t-2 border-ink">
                   <td className="pt-2 font-extrabold" colSpan={5}>
@@ -299,7 +398,7 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
       {/* Pasākumi */}
       <section className="mt-6 space-y-4">
         {events.map(({ b, title, who, rows, cars, bonuses, cash }) => (
-          <div key={b.id} className="rounded-2xl bg-white p-4 ring-1 ring-line sm:p-5">
+          <div key={b.id} id={`ev-${b.id}`} className="scroll-mt-24 rounded-2xl bg-white p-4 ring-1 ring-line sm:p-5">
           <form action={savePayroll.bind(null, b.id)}>
             <p className="font-bold">
               {b.event_date!.slice(8, 10)}.{b.event_date!.slice(5, 7)}. {timeLabel(b.event_time, b.inquiry_type === "business" ? null : b.location)} · {title}
