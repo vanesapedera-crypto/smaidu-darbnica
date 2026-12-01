@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { requireSection } from "@/lib/auth";
-import { atStudio, hostsOf, othersOf, type Booking } from "@/lib/bookings";
+import { atStudio, editableMessage, hostsOf, othersOf, type Booking } from "@/lib/bookings";
 import { CALENDAR_HOSTS, CALENDAR_VENUE } from "@/lib/calendar";
 import { getServices } from "@/lib/content/queries";
 import { timeLabel } from "@/lib/dates";
@@ -12,7 +12,7 @@ import { adminInput, adminSecondary } from "@/components/admin/styles";
 import { missingTable } from "@/lib/team/files";
 import { savePayRates, savePayroll } from "@/app/admin/payroll-actions";
 import type { Car } from "@/components/admin/CarsForm";
-import { ADMIN_FEE, CLEANING_FEE, HELPER_RATES, bonusesFor, helperDefault, helperNeeded, helperPay } from "@/lib/payroll";
+import { ADMIN_FEE, CLEANING_FEE, HELPER_RATES, bonusesFor, helperDefault, helperNeeded, helperPay, workshopsIn } from "@/lib/payroll";
 
 export const metadata = { title: "Algas" };
 
@@ -214,6 +214,30 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
               {b.event_date!.slice(8, 10)}.{b.event_date!.slice(5, 7)}. {timeLabel(b.event_time, b.inquiry_type === "business" ? null : b.location)} · {title}
               {who && <span className="font-normal text-ink-soft"> · {who}</span>}
             </p>
+            {(() => {
+              // Īsi: kur, cik bērnu, kādas radošās darbnīcas; zem "Vairāk" — viss rezervācijas teksts
+              const place = atStudio(b.location) ? "Smaidu Darbnīcā" : [b.event_city, b.address].filter(Boolean).join(", ") || b.location || "";
+              const kids = b.children_count ?? b.participants;
+              const ws = workshopsIn(`${b.message ?? ""} ${b.company_name ?? ""}`);
+              const text = editableMessage(b.message).trim();
+              return (
+                <div className="mt-1 text-xs text-ink-soft">
+                  <p className="flex flex-wrap gap-x-3 gap-y-0.5">
+                    {place && <span>📍 {place}</span>}
+                    {kids ? <span>👧 {kids} {b.inquiry_type === "business" ? "dalībnieki" : "bērni"}</span> : null}
+                    {ws.length > 0 && (
+                      <span className="font-semibold text-ink">🎨 {ws.join(", ")}</span>
+                    )}
+                  </p>
+                  {text && (
+                    <details className="mt-1">
+                      <summary className="cursor-pointer font-semibold hover:text-ink">Vairāk informācijas</summary>
+                      <p className="mt-1 whitespace-pre-line rounded-lg bg-surface/60 p-2 text-ink">{text}</p>
+                    </details>
+                  )}
+                </div>
+              );
+            })()}
             {helperNeeded(b) && !rows.some((r) => r.role === "paligs") ? (
               <p className="text-xs font-semibold text-amber-700">
                 Vajadzīgs palīgs ({atStudio(b.location) ? `${b.children_count} bērni` : "izbraukums"}) — atzīmējiet lomu “Palīgs”

@@ -46,3 +46,24 @@ export function helperNeeded(b: Pick<Booking, "program" | "service_slug" | "loca
   if (slug === "glitteru-ballite") return kids >= 7;
   return false;
 }
+
+/** Radošās darbnīcas, kas minētas rezervācijas tekstā (algu sadaļas īsajai informācijai) */
+const WORKSHOP_WORDS: [RegExp, string][] = [
+  [/eglīš|eglišu/i, "Eglīšu rotājumi"],
+  [/piparkūk\w* (krās|apglez)/i, "Piparkūku krāsošana"],
+  [/piparkūk\w* cep/i, "Piparkūku cepšana"],
+  [/čiekur/i, "Ēdamais čiekurs"],
+  [/karamel/i, "Karameles"],
+  [/sejas apglez|sejiņ/i, "Sejas apgleznošana"],
+  [/saldēj/i, "Saldējuma darbnīca"],
+  [/kēksiņ|keksiņ/i, "Kēksiņu dekorēšana"],
+  [/nūjiņ/i, "Burvju nūjiņas"],
+  [/puzl/i, "3D puzles"],
+  [/glitter|glitera tetov/i, "Glitera tetovējumi"],
+];
+export function workshopsIn(text: string | null | undefined): string[] {
+  const t = text ?? "";
+  const found = WORKSHOP_WORDS.filter(([re]) => re.test(t)).map(([, n]) => n);
+  if (!found.length && /radoš\w* darbnīc/i.test(t)) found.push("Radošā darbnīca");
+  return found;
+}
