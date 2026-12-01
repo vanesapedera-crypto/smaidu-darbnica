@@ -442,7 +442,14 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
             </div>
             {/* Klienta nauda, kas palika pie animatores — atskaita no viņas izmaksas */}
             <div className="mt-3 rounded-xl bg-surface/60 p-3">
-              <p className="text-xs font-extrabold">💶 Nauda pēc pasākuma palika pie</p>
+              <p className="text-xs font-extrabold">
+                💶 Nauda pēc pasākuma palika pie
+                {cash.length > 0 && (
+                  <span className="ml-1 font-bold text-ink">
+                    {cash.map((c) => `${c.person} — ${eur(Number(c.amount ?? 0))}`).join(", ")}
+                  </span>
+                )}
+              </p>
               <div className="mt-2 space-y-1.5">
                 {[...cash, { person: "", amount: null }, ...(cash.length ? [] : [{ person: "", amount: null }])].map((c, i) => (
                   <span key={i} className="flex flex-wrap gap-2">
@@ -458,7 +465,7 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
                   </span>
                 ))}
               </div>
-              <p className="mt-1 text-xs text-ink-soft">Ja nauda sadalīta uz pusēm — norādiet abas. Šī summa tiek atskaitīta no izmaksas mēneša kopsavilkumā.</p>
+              <p className="mt-1 text-xs text-ink-soft">Ja sadalīta — norādiet abas. Atskaita no izmaksas.</p>
             </div>
             <div className="mt-3">
               <SubmitOnce className={adminSecondary}>Saglabāt algas</SubmitOnce>
