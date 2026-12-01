@@ -12,7 +12,7 @@ import { adminInput, adminSecondary } from "@/components/admin/styles";
 import { missingTable } from "@/lib/team/files";
 import { saveMonthBonuses, savePayRates, savePayroll } from "@/app/admin/payroll-actions";
 import type { Car } from "@/components/admin/CarsForm";
-import { ADMIN_FEE, ADMIN_MONTHLY, CLEANING_FEE, HELPER_RATES, bonusesFor, helperDefault, helperNeeded, helperPay, workshopsIn } from "@/lib/payroll";
+import { ADMIN_FEE, ADMIN_MONTHLY, CLEANING_FEE, PHONE_MONTHLY, HELPER_RATES, bonusesFor, helperDefault, helperNeeded, helperPay, workshopsIn } from "@/lib/payroll";
 
 export const metadata = { title: "Algas" };
 
@@ -143,7 +143,7 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
   // Vanesai — administrēšanas maksa mēnesī
   {
     const t = get("Vanesa");
-    t.pay += ADMIN_MONTHLY;
+    t.pay += ADMIN_MONTHLY + PHONE_MONTHLY;
     totals.set("Vanesa", t);
   }
   for (const [name, r] of monthBonus) {
@@ -227,7 +227,7 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
             </form>
             {(
               <p className="mt-2 text-xs text-ink-soft">
-                Algā automātiski iekļauts: Vanesai administrēšana {eur(ADMIN_MONTHLY)} mēnesī + {eur(ADMIN_FEE)} par katru privātpersonas izklaides programmu ({adminCount}×); Keitai telpu tīrīšana {eur(CLEANING_FEE)} par katru telpu nomu ({cleanCount}×).
+                Algā automātiski iekļauts: Vanesai administrēšana {eur(ADMIN_MONTHLY)} mēnesī + LMT {eur(PHONE_MONTHLY)} mēnesī + {eur(ADMIN_FEE)} par katru privātpersonas izklaides programmu ({adminCount}×); Keitai telpu tīrīšana {eur(CLEANING_FEE)} par katru telpu nomu ({cleanCount}×).
               </p>
             )}
             {missing > 0 && <p className="mt-2 text-sm font-semibold text-destructive">{missing} reizēm alga vēl nav norādīta — ievadiet zemāk vai standarta cenās.</p>}

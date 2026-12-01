@@ -7,6 +7,8 @@ export const ADMIN_FEE = 5;
 export const CLEANING_FEE = 20;
 /** Vanesai — standarta administrēšanas maksa mēnesī (pieskaita algai katru mēnesi) */
 export const ADMIN_MONTHLY = 100;
+/** Vanesai — telefona (LMT) kompensācija mēnesī */
+export const PHONE_MONTHLY = 20;
 
 export type Bonus = { person: string; name: string; label: string; amount: number };
 
