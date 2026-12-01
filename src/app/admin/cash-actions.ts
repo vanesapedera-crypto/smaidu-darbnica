@@ -39,14 +39,19 @@ async function reportOne(bookingId: string, form: FormData) {
     withVenueStaff(bk as never, []).includes(me);
   if (!inIt) return;
 
+  const note = String(form.get("note") ?? "").trim().slice(0, 300) || null;
   await db.from("booking_cash").delete().eq("booking_id", bookingId).eq("person", myName);
-  if (amount > 0) await db.from("booking_cash").insert({ booking_id: bookingId, person: myName, amount });
+  if (amount > 0) {
+    const { error } = await db.from("booking_cash").insert({ booking_id: bookingId, person: myName, amount, note });
+    // Kolonna note vēl nav izveidota — saglabā bez komentāra
+    if (error && /note/.test(error.message)) await db.from("booking_cash").insert({ booking_id: bookingId, person: myName, amount });
+  }
 
   after(async () => {
     const date = bk.event_date ? `${bk.event_date.slice(8, 10)}.${bk.event_date.slice(5, 7)}.` : "";
     await pushToAdmin(db as never, {
       title: "💶 Nauda pie animatores",
-      body: `${myName}: ${amount > 0 ? `paņēma ${amount.toFixed(2).replace(".", ",")} €` : "naudu nav paņēmusi"} — ${date} ${bk.company_name || bk.parent_name || ""}`.trim(),
+      body: `${myName}: ${amount > 0 ? `paņēma ${amount.toFixed(2).replace(".", ",")} €` : "naudu nav paņēmusi"} — ${date} ${bk.company_name || bk.parent_name || ""}${note ? ` (${note})` : ""}`.trim(),
       url: "/admin/algas",
       tag: `cash-${bookingId}-${myName}`,
     }).catch(() => {});
@@ -62,14 +67,18 @@ export async function reportMyCashAll(form: FormData) {
   const db = supabaseAdmin();
   if (!myName || !db) return;
   const ids = form.getAll("booking").map(String);
-  const { data } = await db.from("booking_cash").select("booking_id, amount").eq("person", myName).in("booking_id", ids.length ? ids : ["00000000-0000-0000-0000-000000000000"]);
-  const before = new Map(((data ?? []) as { booking_id: string; amount: number | null }[]).map((r) => [r.booking_id, Number(r.amount ?? 0)]));
+  const { data } = await db.from("booking_cash").select("*").eq("person", myName).in("booking_id", ids.length ? ids : ["00000000-0000-0000-0000-000000000000"]);
+  const rowsB = (data ?? []) as { booking_id: string; amount: number | null; note?: string | null }[];
+  const before = new Map(rowsB.map((r) => [r.booking_id, Number(r.amount ?? 0)]));
+  const noteBefore = new Map(rowsB.map((r) => [r.booking_id, r.note ?? ""]));
   for (const id of ids) {
     const raw = String(form.get(`cash__${id}`) ?? "").replace(",", ".").trim();
     const now = raw ? Number(raw) : 0;
-    if (!Number.isFinite(now) || Math.abs(now - (before.get(id) ?? 0)) < 0.005) continue;
+    const note = String(form.get(`cashnote__${id}`) ?? "").trim();
+    if (!Number.isFinite(now) || (Math.abs(now - (before.get(id) ?? 0)) < 0.005 && note === (noteBefore.get(id) ?? ""))) continue;
     const one = new FormData();
     one.set("cash", raw);
+    one.set("note", note);
     await reportOne(id, one);
   }
 }

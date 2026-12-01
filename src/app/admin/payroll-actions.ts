@@ -60,7 +60,13 @@ export async function savePayroll(bookingId: string, form: FormData) {
   const cp = form.getAll("cash_person").map(String);
   const ca = form.getAll("cash_amount");
   if (cp.length) {
-    const cash = cp.map((person, i) => ({ booking_id: bookingId, person: person.trim().slice(0, 120), amount: num(ca[i] ?? null) })).filter((c) => c.person && c.amount);
+    // Meiteņu komentāri saglabājas
+    const { data: old } = await db.from("booking_cash").select("*").eq("booking_id", bookingId);
+    const notes = new Map(((old ?? []) as { person: string; note?: string | null }[]).map((o) => [o.person, o.note ?? null]));
+    const cash = cp
+      .map((person, i) => ({ booking_id: bookingId, person: person.trim().slice(0, 120), amount: num(ca[i] ?? null) }))
+      .filter((c) => c.person && c.amount)
+      .map((c) => (notes.get(c.person) ? { ...c, note: notes.get(c.person) } : c));
     const { error: delErr } = await db.from("booking_cash").delete().eq("booking_id", bookingId);
     if (!delErr && cash.length) await db.from("booking_cash").insert(cash);
   }

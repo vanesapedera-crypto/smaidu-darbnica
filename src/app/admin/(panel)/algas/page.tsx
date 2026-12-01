@@ -62,9 +62,9 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
     db.from("payroll_payments").select("person, paid, carry_in, balance").eq("month", month),
     db.from("payroll_payments").select("person, month, balance").lt("month", month).order("month", { ascending: false }),
     // Klienta nauda, kas pēc pasākuma palika pie animatores (var sadalīt uz vairākām)
-    db.from("booking_cash").select("booking_id, person, amount"),
+    db.from("booking_cash").select("*"),
   ]);
-  const allCash = (missingTable(cashRes.error) ? [] : (cashRes.data ?? [])) as { booking_id: string; person: string; amount: number | null }[];
+  const allCash = (missingTable(cashRes.error) ? [] : (cashRes.data ?? [])) as { booking_id: string; person: string; amount: number | null; note?: string | null }[];
   type Paid = { person: string; paid: number | null; carry_in: number | null; balance: number | null };
   const paidNow = new Map(((missingTable(paidRes.error) ? [] : (paidRes.data ?? [])) as Paid[]).map((r) => [r.person, r]));
   // Neizmaksātais no iepriekšējiem mēnešiem — pēdējā saglabātā mēneša atlikums
@@ -446,7 +446,7 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
                 💶 Nauda pēc pasākuma palika pie
                 {cash.length > 0 && (
                   <span className="ml-1 font-bold text-ink">
-                    {cash.map((c) => `${c.person} — ${eur(Number(c.amount ?? 0))}`).join(", ")}
+                    {cash.map((c) => `${c.person} — ${eur(Number(c.amount ?? 0))}${c.note ? ` (${c.note})` : ""}`).join(", ")}
                   </span>
                 )}
               </p>

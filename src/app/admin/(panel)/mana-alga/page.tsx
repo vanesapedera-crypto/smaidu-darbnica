@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { requireMember } from "@/lib/auth";
 import { atStudio, hostsOf, type Booking } from "@/lib/bookings";
-import { CALENDAR_HOSTS, staffEmailOf } from "@/lib/calendar";
+import { CALENDAR_HOSTS, CALENDAR_VENUE, staffEmailOf } from "@/lib/calendar";
 import { getServices } from "@/lib/content/queries";
 import { timeLabel } from "@/lib/dates";
 import { supabaseAdmin } from "@/lib/supabase-admin";
@@ -50,9 +50,10 @@ export default async function MyPayPage({ searchParams }: { searchParams: Promis
     // Izmaksāts šomēnes un atlikums (ievada priekšniecība)
     myName ? db.from("payroll_payments").select("paid, carry_in, balance").eq("month", month).eq("person", myName).maybeSingle() : Promise.resolve({ data: null }),
     // Klienta nauda, kas pēc pasākuma palika pie manis (atskaita no izmaksas)
-    myName ? db.from("booking_cash").select("booking_id, amount").eq("person", myName) : Promise.resolve({ data: [] }),
+    myName ? db.from("booking_cash").select("*").eq("person", myName) : Promise.resolve({ data: [] }),
   ]);
-  const myCash = (cashData ?? []) as { booking_id: string; amount: number | null }[];
+  const myCash = (cashData ?? []) as { booking_id: string; amount: number | null; note?: string | null }[];
+  const cashNote = (id: string) => myCash.find((c) => c.booking_id === id && c.note)?.note ?? "";
   const cashFor = (id: string) => myCash.filter((c) => c.booking_id === id).reduce((t, c) => t + Number(c.amount ?? 0), 0);
   const payment = (ppData ?? null) as { paid: number | null; carry_in: number | null; balance: number | null } | null;
   const monthBonus = (mbData ?? null) as { amount: number | null; note: string | null } | null;
@@ -94,6 +95,8 @@ export default async function MyPayPage({ searchParams }: { searchParams: Promis
         travel: p && p.travel !== null ? Number(p.travel) : cars.filter((c) => c.booking_id === b.id).reduce((t, c) => t + Number(c.amount ?? 0), 0),
       };
     });
+  // Keitai (telpu kopēja) — naudu norāda tikai par telpu nomām; pārējām — visi savi pasākumi
+  const cashRows = CALENDAR_VENUE.includes(me) ? rows.filter((r) => r.bonus.some((x) => x.label === "telpu tīrīšana")) : rows;
   const pay = rows.reduce((t, r) => t + Number(r.pay ?? 0), 0);
   const travel = rows.reduce((t, r) => t + r.travel, 0);
   const bonus = rows.reduce((t, r) => t + r.bonus.reduce((a, x) => a + x.amount, 0), 0);
@@ -184,21 +187,21 @@ export default async function MyPayPage({ searchParams }: { searchParams: Promis
       </section>
 
       {/* Paņemtā nauda — klienta nauda, kas pēc pasākuma palika pie manis */}
-      {rows.length > 0 && (
+      {cashRows.length > 0 && (
         <section className="mt-6 rounded-2xl bg-white p-4 ring-1 ring-line sm:p-5">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h3 className="text-base font-extrabold">💶 Paņemtā nauda</h3>
-            {rows.some((r) => cashFor(r.b.id)) && (
+            {cashRows.some((r) => cashFor(r.b.id)) && (
               <p className="text-sm">
-                Kopā pie tevis: <b>{eur(rows.reduce((t, r) => t + cashFor(r.b.id), 0))}</b> <span className="text-ink-soft">· atskaitīts no izmaksas</span>
+                Kopā pie tevis: <b>{eur(cashRows.reduce((t, r) => t + cashFor(r.b.id), 0))}</b> <span className="text-ink-soft">· atskaitīts no izmaksas</span>
               </p>
             )}
           </div>
           <p className="mt-1 text-sm text-ink-soft">Ja pēc pasākuma klienta nauda palika pie tevis, ieraksti summu.</p>
           <form action={reportMyCashAll} className="mt-3">
             <ul className="divide-y divide-line">
-              {rows.map((r) => (
-                <li key={r.b.id} className="flex items-center justify-between gap-3 py-2">
+              {cashRows.map((r) => (
+                <li key={r.b.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 py-2">
                   <span className="min-w-0 truncate text-sm">
                     <span className="text-ink-soft">{r.b.event_date!.slice(8, 10)}.{r.b.event_date!.slice(5, 7)}.</span> <b>{r.title}</b>
                   </span>
@@ -212,6 +215,7 @@ export default async function MyPayPage({ searchParams }: { searchParams: Promis
                       className={`${adminInput} w-24 text-right`}
                     />
                     <span className="text-sm text-ink-soft">€</span>
+                    <input name={`cashnote__${r.b.id}`} defaultValue={cashNote(r.b.id)} placeholder="komentārs" className={`${adminInput} w-44 sm:w-56`} />
                   </span>
                 </li>
               ))}
