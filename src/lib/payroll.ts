@@ -1,4 +1,4 @@
-import type { Booking } from "./bookings";
+import { atStudio, type Booking } from "./bookings";
 import { CALENDAR_VENUE, OWNER_STAFF_EMAIL, withVenueStaff } from "./calendar";
 
 /** Administrēšana: Vanesai no katras privātpersonas izklaides programmas (ne telpu nomas, ne uzņēmumiem). */
@@ -32,4 +32,17 @@ export const helperDefault = (key: string) => HELPER_RATES.find((h) => h.key ===
 export function helperPay(slug: string | null | undefined, rate: (key: string) => number | null | undefined): number {
   const h = HELPER_RATES.find((x) => x.programs.includes(slug ?? "")) ?? HELPER_RATES[HELPER_RATES.length - 1];
   return rate(h.key) ?? h.amount;
+}
+
+/**
+ * Vai ballītē vajadzīgs palīgs (atgādinājums algās):
+ * SPA / make-up — izbraukumā vienmēr; Smaidu Darbnīcā — no vidējās grupas (7+ bērni);
+ * glitera ballīte — lielajā grupā (7+ bērni).
+ */
+export function helperNeeded(b: Pick<Booking, "program" | "service_slug" | "location" | "children_count">): boolean {
+  const slug = b.program || b.service_slug || "";
+  const kids = Number(b.children_count ?? 0);
+  if (slug === "spa-ballite" || slug === "make-up-ballite") return !atStudio(b.location) || kids >= 7;
+  if (slug === "glitteru-ballite") return kids >= 7;
+  return false;
 }

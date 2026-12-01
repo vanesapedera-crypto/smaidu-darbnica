@@ -12,7 +12,7 @@ import { adminInput, adminSecondary } from "@/components/admin/styles";
 import { missingTable } from "@/lib/team/files";
 import { savePayRates, savePayroll } from "@/app/admin/payroll-actions";
 import type { Car } from "@/components/admin/CarsForm";
-import { ADMIN_FEE, CLEANING_FEE, HELPER_RATES, bonusesFor, helperDefault, helperPay } from "@/lib/payroll";
+import { ADMIN_FEE, CLEANING_FEE, HELPER_RATES, bonusesFor, helperDefault, helperNeeded, helperPay } from "@/lib/payroll";
 
 export const metadata = { title: "Algas" };
 
@@ -209,8 +209,10 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
               {b.event_date!.slice(8, 10)}.{b.event_date!.slice(5, 7)}. {timeLabel(b.event_time, b.inquiry_type === "business" ? null : b.location)} · {title}
               {who && <span className="font-normal text-ink-soft"> · {who}</span>}
             </p>
-            {(b.program || b.service_slug) === "glitteru-ballite" && Number(b.children_count ?? 0) >= 7 ? (
-              <p className="text-xs font-semibold text-amber-700">Lielā grupa ({b.children_count} bērni) — vajadzīgs palīgs</p>
+            {helperNeeded(b) && !rows.some((r) => r.role === "paligs") ? (
+              <p className="text-xs font-semibold text-amber-700">
+                Vajadzīgs palīgs ({atStudio(b.location) ? `${b.children_count} bērni` : "izbraukums"}) — atzīmējiet lomu “Palīgs”
+              </p>
             ) : null}
             {bonuses.length ? <p className="text-xs text-ink-soft">{bonuses.map((x) => `+ ${x.name} — ${x.label} ${eur(x.amount)}`).join(" · ")}</p> : null}
             {b.travel_cost ? (
