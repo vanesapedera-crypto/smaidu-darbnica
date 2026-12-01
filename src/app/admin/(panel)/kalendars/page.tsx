@@ -248,85 +248,89 @@ export default async function CalendarPage({ searchParams }: Props) {
           return (
             <li key={b.id} id={`b-${b.id}`} className="scroll-mt-24">
               <details className="group" open={openId === b.id || undefined}>
-              <summary
-                className={cn(
-                  "grid cursor-pointer list-none items-center gap-x-4 gap-y-1 rounded-2xl bg-white px-4 py-3 ring-1 ring-line hover:bg-surface/60 sm:grid-cols-[110px_minmax(0,1fr)_auto_auto] [&::-webkit-details-marker]:hidden",
-                  isTrip(b) && "border-l-4 border-purple-400",
-                  isVenue(b) && "border-l-4 border-brand-strong",
-                  "group-open:bg-brand-soft group-open:ring-2 group-open:ring-ink",
-                  isMine(b) && MINE_ROW,
-                  b.status === "Atcelta" && "bg-red-50 ring-2 ring-red-300 border-l-4 border-red-500 group-open:bg-red-50 group-open:ring-red-400",
-                )}
-              >
-                <span className={cn("text-sm font-semibold", b.status === "Atcelta" && "text-red-700 line-through")}>
-                  {showDate && (b.event_date ? `${b.event_date.slice(8, 10)}.${b.event_date.slice(5, 7)}. ` : "bez datuma ")}
-                  {timeLabel(b.event_time, b.location) || (showDate ? "" : "—")}
-                </span>
-                <span className="min-w-0 text-sm">
-                  <span className={cn("block truncate", b.status === "Atcelta" && "text-ink-soft")}>
-                    {b.status === "Atcelta" && (
-                      <span className="mr-2 inline-flex items-center rounded-md bg-red-600 px-2.5 py-1 align-middle text-xs font-extrabold tracking-widest text-white uppercase">
-                        ✕ Atcelta
-                      </span>
-                    )}
-                    {isMine(b) && (
-                      <span className="mr-2 inline-flex items-center gap-1 rounded-full bg-pink-600 px-3 py-1 align-middle text-xs font-extrabold tracking-wide text-white uppercase shadow">
-                        <Star className="size-3 fill-current" aria-hidden /> Tu piedalies
-                      </span>
-                    )}
-                    <b>{isVenue(b) ? "Telpu noma" : label(b)}</b> · {b.company_name || b.parent_name || "—"}
-                    {c?.exact && (
-                      <span className="text-ink-soft">
-                        {" "}
-                        · {eur(c.total)}
-                        {c.plusVat ? " + PVN" : ""}
-                      </span>
-                    )}
+              {b.status === "Atcelta" ? (
+                // Atceltā — smalka sarkana rinda: laiks, kas, atcelšanas iemesls; pārējais — uzspiežot
+                <summary className="flex cursor-pointer list-none items-center gap-2 rounded-lg border-l-2 border-red-500 bg-red-50/60 px-3 py-1.5 text-xs text-red-700 hover:bg-red-50 [&::-webkit-details-marker]:hidden">
+                  <span className="shrink-0 font-semibold line-through">
+                    {showDate && (b.event_date ? `${b.event_date.slice(8, 10)}.${b.event_date.slice(5, 7)}. ` : "")}
+                    {timeLabel(b.event_time, b.location) || "—"}
                   </span>
-                  {b.status === "Atcelta" && (
-                    <span className="mt-0.5 block truncate text-xs font-semibold text-red-700">
-                      {b.client_cancelled_at ? "Atcēla klients" : "Atcelta"}
-                      {b.cancel_reason ? ` · Iemesls: ${b.cancel_reason}` : owner ? " · iemesls nav norādīts" : ""}
-                    </span>
+                  <span className="min-w-0 flex-1 truncate">
+                    <b>✕ Atcelta</b> · {isVenue(b) ? "Telpu noma" : label(b)} · {b.company_name || b.parent_name || "—"}
+                    {b.client_cancelled_at ? " · atcēla klients" : ""}
+                    {b.cancel_reason ? ` · ${b.cancel_reason}` : ""}
+                  </span>
+                  <ChevronDown className="size-3.5 shrink-0 transition-transform group-open:rotate-180" aria-hidden />
+                </summary>
+              ) : (
+              <summary
+                  className={cn(
+                    "grid cursor-pointer list-none items-center gap-x-4 gap-y-1 rounded-2xl bg-white px-4 py-3 ring-1 ring-line hover:bg-surface/60 sm:grid-cols-[110px_minmax(0,1fr)_auto_auto] [&::-webkit-details-marker]:hidden",
+                    isTrip(b) && "border-l-4 border-purple-400",
+                    isVenue(b) && "border-l-4 border-brand-strong",
+                    "group-open:bg-brand-soft group-open:ring-2 group-open:ring-ink",
+                    isMine(b) && MINE_ROW,
                   )}
-                  {/* Programma (telpu nomai) un kas piedalās — visiem pasākumiem ar izklaides programmu vai pakalpojumu */}
-                  {(() => {
-                    const program = isVenue(b) ? programTitle(b) : null;
-                    const hosts = [hostsOf(b.message) || hostNames(withVenueStaff(b, [])), othersOf(b.message)].filter(Boolean).join(", ");
-                    const hasProgram = Boolean(programTitle(b));
-                    return (
-                      (program || hosts || hasProgram) && (
-                        <span className="mt-0.5 block truncate text-xs text-ink-soft">
-                          {program && `Izklaides programma: ${program}`}
-                          {program && (hosts || hasProgram) && " · "}
-                          {(staffBy.get(b.id) ?? []).length ? (
-                            <>
-                              Piedalās:{" "}
-                              {(staffBy.get(b.id) ?? []).map((r, i) => (
-                                <span key={r.email}>
-                                  {i > 0 && ", "}
-                                  <b className={r.status === "nevar" ? "text-red-700" : r.status === "var" ? "text-emerald-700" : "text-ink"}>
-                                    {r.name}
-                                    {r.status === "var" ? " ✓" : r.status === "nevar" ? " ✗ nevar" : " ?"}
-                                  </b>
-                                </span>
-                              ))}
-                              {othersOf(b.message) && <>, <b className="text-ink">{othersOf(b.message)}</b></>}
-                            </>
-                          ) : hosts ? (
-                            <>Piedalās: <b className="text-ink">{hosts}</b></>
-                          ) : (
-                            hasProgram && <span className={owner ? "font-semibold text-destructive" : ""}>Piedalās: vēl nav norādīts</span>
-                          )}
-                          {b.created_by && <> · Pievienoja: <b className="text-ink">{b.created_by}</b></>}
+                >
+                  <span className="text-sm font-semibold">
+                    {showDate && (b.event_date ? `${b.event_date.slice(8, 10)}.${b.event_date.slice(5, 7)}. ` : "bez datuma ")}
+                    {timeLabel(b.event_time, b.location) || (showDate ? "" : "—")}
+                  </span>
+                  <span className="min-w-0 text-sm">
+                    <span className="block truncate">
+                      {isMine(b) && (
+                        <span className="mr-2 inline-flex items-center gap-1 rounded-full bg-pink-600 px-3 py-1 align-middle text-xs font-extrabold tracking-wide text-white uppercase shadow">
+                          <Star className="size-3 fill-current" aria-hidden /> Tu piedalies
                         </span>
-                      )
-                    );
-                  })()}
-                </span>
-                <span className={cn("w-fit rounded-full px-2.5 py-1 text-xs font-bold ring-1", st.tone)}>{st.label}</span>
-                <ChevronDown className="hidden size-4 text-ink-soft transition-transform group-open:rotate-180 sm:block" aria-hidden />
-              </summary>
+                      )}
+                      <b>{isVenue(b) ? "Telpu noma" : label(b)}</b> · {b.company_name || b.parent_name || "—"}
+                      {c?.exact && (
+                        <span className="text-ink-soft">
+                          {" "}
+                          · {eur(c.total)}
+                          {c.plusVat ? " + PVN" : ""}
+                        </span>
+                      )}
+                    </span>
+                    {/* Programma (telpu nomai) un kas piedalās — visiem pasākumiem ar izklaides programmu vai pakalpojumu */}
+                    {(() => {
+                      const program = isVenue(b) ? programTitle(b) : null;
+                      const hosts = [hostsOf(b.message) || hostNames(withVenueStaff(b, [])), othersOf(b.message)].filter(Boolean).join(", ");
+                      const hasProgram = Boolean(programTitle(b));
+                      return (
+                        (program || hosts || hasProgram) && (
+                          <span className="mt-0.5 block truncate text-xs text-ink-soft">
+                            {program && `Izklaides programma: ${program}`}
+                            {program && (hosts || hasProgram) && " · "}
+                            {(staffBy.get(b.id) ?? []).length ? (
+                              <>
+                                Piedalās:{" "}
+                                {(staffBy.get(b.id) ?? []).map((r, i) => (
+                                  <span key={r.email}>
+                                    {i > 0 && ", "}
+                                    <b className={r.status === "nevar" ? "text-red-700" : r.status === "var" ? "text-emerald-700" : "text-ink"}>
+                                      {r.name}
+                                      {r.status === "var" ? " ✓" : r.status === "nevar" ? " ✗ nevar" : " ?"}
+                                    </b>
+                                  </span>
+                                ))}
+                                {othersOf(b.message) && <>, <b className="text-ink">{othersOf(b.message)}</b></>}
+                              </>
+                            ) : hosts ? (
+                              <>Piedalās: <b className="text-ink">{hosts}</b></>
+                            ) : (
+                              hasProgram && <span className={owner ? "font-semibold text-destructive" : ""}>Piedalās: vēl nav norādīts</span>
+                            )}
+                            {b.created_by && <> · Pievienoja: <b className="text-ink">{b.created_by}</b></>}
+                          </span>
+                        )
+                      );
+                    })()}
+                  </span>
+                  <span className={cn("w-fit rounded-full px-2.5 py-1 text-xs font-bold ring-1", st.tone)}>{st.label}</span>
+                  <ChevronDown className="hidden size-4 text-ink-soft transition-transform group-open:rotate-180 sm:block" aria-hidden />
+                </summary>
+              )}
               {owner ? (
                 <BookingAdminPanel b={b} labelText={label(b)} costs={c} ctx={ctx} staff={staffBy.get(b.id) ?? []} cars={((carsData ?? []) as (Car & { booking_id: string })[]).filter((x) => x.booking_id === b.id)} />
               ) : (
@@ -348,12 +352,12 @@ export default async function CalendarPage({ searchParams }: Props) {
 
   const canDelete = (n: Note) => owner || role === "manager" || n.author_email.toLowerCase() === email.toLowerCase();
   const noteRow = (n: Note) => (
-    <li key={n.id} className="flex items-start gap-3 rounded-2xl border-l-4 border-yellow-400 bg-yellow-50 px-4 py-3 ring-1 ring-yellow-200">
-      <StickyNote className="mt-0.5 size-4 shrink-0 text-yellow-700" aria-hidden />
+    <li key={n.id} className="flex items-center gap-3 rounded-2xl border-l-4 border-yellow-400 bg-yellow-50 px-4 py-2 ring-1 ring-yellow-200">
+      <StickyNote className="size-4 shrink-0 text-yellow-700" aria-hidden />
       <span className="min-w-0 flex-1 text-sm">
         <span className="font-semibold">{n.note_time ? `${n.note_time} · ` : ""}</span>
-        <span className="whitespace-pre-line">{n.text}</span>
-        <span className="block text-xs text-ink-soft">Piezīme{n.author_name ? ` · ${n.author_name}` : ""}</span>
+        {n.text.replace(/\s*\n+\s*/g, " · ")}
+        <span className="text-xs text-ink-soft"> · {n.author_name || "Piezīme"}</span>
       </span>
       {canDelete(n) && (
         <form action={deleteCalendarNote.bind(null, n.id)}>
