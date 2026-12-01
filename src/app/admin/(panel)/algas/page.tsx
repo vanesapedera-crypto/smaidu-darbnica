@@ -381,7 +381,6 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
                 </tbody>
               </table>
             </div>
-            <p className="mt-2 text-xs text-ink-soft">Algu var atstāt tukšu — tad tiek ņemta standarta alga pēc lomas (iestata lapas apakšā).</p>
             <div className="mt-3">
               <SubmitOnce className={adminSecondary}>Saglabāt algas</SubmitOnce>
             </div>
