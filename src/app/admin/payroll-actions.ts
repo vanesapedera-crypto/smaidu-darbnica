@@ -2,6 +2,10 @@
 
 import { revalidatePath } from "next/cache";
 import { requireSection } from "@/lib/auth";
+import { CALENDAR_HOSTS } from "@/lib/calendar";
+
+/** Atzīme algu rindā: šis cilvēks pasākumā tomēr nepiedalījās (aizvietots ar citu) */
+const REPLACED = "aizvietots";
 
 const num = (v: FormDataEntryValue | null) => {
   const s = String(v ?? "").replace(",", ".").trim();
@@ -27,6 +31,19 @@ export async function savePayroll(bookingId: string, form: FormData) {
     updated_at: new Date().toISOString(),
   }));
   const extra = String(form.get("new_name") ?? "").trim().slice(0, 120);
+  // Aizvietošana: "Madaras vietā aizbrauca Agija" — Madaru izslēdz, Agija saņem viņas algu un ceļa izdevumus
+  for (const p of persons) {
+    const swap = String(form.get(`swap__${p}`) ?? "");
+    const host = CALENDAR_HOSTS.find((h) => h.email === swap);
+    if (!host || swap === p) continue;
+    const i = rows.findIndex((r) => r.person === p);
+    const from = rows[i];
+    rows[i] = { ...from, pay: null, travel: null, role: REPLACED as never };
+    const j = rows.findIndex((r) => r.person === host.email);
+    const moved = { ...from, person: host.email, name: host.name };
+    if (j >= 0) rows[j] = moved;
+    else rows.push(moved);
+  }
   if (extra) rows.push({ booking_id: bookingId, person: `x:${extra}`, name: extra, pay: num(form.get("new_pay")), travel: num(form.get("new_travel")), role: role(form.get("new_role")), updated_at: new Date().toISOString() });
   if (rows.length) {
     const { error } = await db.from("payroll").upsert(rows, { onConflict: "booking_id,person" });

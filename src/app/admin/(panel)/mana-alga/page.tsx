@@ -64,6 +64,10 @@ export default async function MyPayPage({ searchParams }: { searchParams: Promis
   const rows = ((bData ?? []) as Booking[])
     .filter((b) => {
       if (myBonus(b).length) return true;
+      // Algu sadaļā nomainīts: aizvietota — nav; ielikta citas vietā — ir
+      const saved = pays.find((x) => x.booking_id === b.id);
+      if (saved?.role === "aizvietots") return false;
+      if (saved) return true;
       const s = staff.find((x) => x.booking_id === b.id);
       if (s) return s.status !== "nevar";
       return Boolean(myName && hostsOf(b.message).split(/,\s*/).includes(myName)) || cars.some((c) => c.booking_id === b.id);

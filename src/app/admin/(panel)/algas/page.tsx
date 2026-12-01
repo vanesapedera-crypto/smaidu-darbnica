@@ -96,7 +96,10 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
     // Keita telpu nomā — nav animatore: viņai tikai piemaksa par telpu tīrīšanu (zemāk), algu sarakstā neparādās
     const bonuses = bonusesFor(b, privateSlugs);
     if (bonuses.some((x) => x.label === "telpu tīrīšana")) people = people.filter((p) => !CALENDAR_VENUE.includes(p.person));
-    const extras = saved.filter((r) => r.booking_id === b.id && r.person.startsWith("x:")).map((r) => ({ person: r.person, name: r.name }));
+    // Aizvietotie (role "aizvietots") — algu sarakstā vairs nav; viņu vietā ielikts cits (saglabāta rinda)
+    const replaced = new Set(saved.filter((r) => r.booking_id === b.id && r.role === "aizvietots").map((r) => r.person));
+    people = people.filter((p) => !replaced.has(p.person));
+    const extras = saved.filter((r) => r.booking_id === b.id && r.role !== "aizvietots" && (r.person.startsWith("x:") || !people.some((p) => p.person === r.person))).map((r) => ({ person: r.person, name: r.name }));
     // "Citi cilvēki" no rezervācijas (piem. Ramona) — arī algu sarakstā
     const others = othersOf(b.message).split(/,\s*/).filter(Boolean).map((n) => ({ person: `x:${n}`, name: n }));
     extras.push(...others);
@@ -306,9 +309,21 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
                   {rows.map((r) => (
                     <tr key={r.person} className="border-t border-line">
                       <td className="py-1.5 pr-2 font-semibold">
-                        {r.name}
                         <input type="hidden" name="person" value={r.person} />
                         <input type="hidden" name={`name__${r.person}`} value={r.name} />
+                        {r.person.startsWith("x:") ? (
+                          r.name
+                        ) : (
+                          // Nomainīt cilvēku (piem. Madaras vietā aizbrauca Agija)
+                          <select name={`swap__${r.person}`} defaultValue={r.person} className={`${adminInput} max-w-40 font-semibold`} title="Nomainīt, ja pasākumā piedalījās cits cilvēks">
+                            {!CALENDAR_HOSTS.some((h) => h.email === r.person) && <option value={r.person}>{r.name}</option>}
+                            {CALENDAR_HOSTS.map((h) => (
+                              <option key={h.email} value={h.email}>
+                                {h.name}
+                              </option>
+                            ))}
+                          </select>
+                        )}
                       </td>
                       <td className="py-1.5 pr-2">
                         <select name={`role__${r.person}`} defaultValue={r.role} className={`${adminInput} max-w-52`}>
