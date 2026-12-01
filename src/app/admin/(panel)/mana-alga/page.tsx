@@ -103,7 +103,7 @@ export default async function MyPayPage({ searchParams }: { searchParams: Promis
       <section className="mt-6 grid gap-3 sm:grid-cols-3">
         {[
           ["Pasākumi", String(rows.length)],
-          ["Alga" + (bonus || extra ? " + piemaksas" : ""), eur(pay + bonus + extra)],
+          ["Alga" + (extra ? " + piemaksa" : ""), eur(pay + bonus + extra)],
           ["Kopā ar ceļa izdevumiem", eur(pay + bonus + extra + travel)],
         ].map(([k, v]) => (
           <div key={k} className="rounded-2xl bg-white p-4 ring-1 ring-line">
@@ -143,11 +143,11 @@ export default async function MyPayPage({ searchParams }: { searchParams: Promis
                       {r.title}
                       {r.bonus.map((x) => (
                         <span key={x.label} className="block text-xs font-normal text-ink-soft">
-                          + {x.label} {eur(x.amount)}
+                          {x.label} ({eur(x.amount)}, iekļauts algā)
                         </span>
                       ))}
                     </td>
-                    <td className="py-2 text-right">{r.pay === null ? <span className="text-ink-soft">vēl nav norādīta</span> : eur(Number(r.pay))}</td>
+                    <td className="py-2 text-right">{r.pay === null && !r.bonus.length ? <span className="text-ink-soft">vēl nav norādīta</span> : eur(Number(r.pay ?? 0) + r.bonus.reduce((a, x) => a + x.amount, 0))}</td>
                     <td className="py-2 text-right">{r.travel ? eur(r.travel) : "—"}</td>
                   </tr>
                 ))}

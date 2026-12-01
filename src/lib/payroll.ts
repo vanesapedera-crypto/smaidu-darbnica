@@ -5,6 +5,8 @@ import { CALENDAR_VENUE, OWNER_STAFF_EMAIL, withVenueStaff } from "./calendar";
 export const ADMIN_FEE = 5;
 /** Telpu tīrīšana: Keitai pie katras telpu nomas mūsu telpās. */
 export const CLEANING_FEE = 20;
+/** Vanesai — standarta administrēšanas maksa mēnesī (pieskaita algai katru mēnesi) */
+export const ADMIN_MONTHLY = 100;
 
 export type Bonus = { person: string; name: string; label: string; amount: number };
 

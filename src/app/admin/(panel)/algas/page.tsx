@@ -12,7 +12,7 @@ import { adminInput, adminSecondary } from "@/components/admin/styles";
 import { missingTable } from "@/lib/team/files";
 import { saveMonthBonuses, savePayRates, savePayroll } from "@/app/admin/payroll-actions";
 import type { Car } from "@/components/admin/CarsForm";
-import { ADMIN_FEE, CLEANING_FEE, HELPER_RATES, bonusesFor, helperDefault, helperNeeded, helperPay, workshopsIn } from "@/lib/payroll";
+import { ADMIN_FEE, ADMIN_MONTHLY, CLEANING_FEE, HELPER_RATES, bonusesFor, helperDefault, helperNeeded, helperPay, workshopsIn } from "@/lib/payroll";
 
 export const metadata = { title: "Algas" };
 
@@ -135,9 +135,16 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
     for (const x of e.bonuses) {
       const t = get(x.name);
       if (!e.rows.some((r) => r.name === x.name)) t.events += 1;
-      t.admin += x.amount;
+      // Automātiskās piemaksas (administrēšana, telpu tīrīšana) — daļa no algas
+      t.pay += x.amount;
       totals.set(x.name, t);
     }
+  }
+  // Vanesai — administrēšanas maksa mēnesī
+  {
+    const t = get("Vanesa");
+    t.pay += ADMIN_MONTHLY;
+    totals.set("Vanesa", t);
   }
   for (const [name, r] of monthBonus) {
     const t = get(name);
@@ -183,7 +190,6 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
                   <th className="pb-2 font-semibold">Pasākumi</th>
                   <th className="pb-2 text-right font-semibold">Alga</th>
                   <th className="pb-2 text-right font-semibold">Ceļa izdevumi</th>
-                  <th className="pb-2 text-right font-semibold">Piemaksas (auto)</th>
                   <th className="pb-2 pl-3 font-semibold">Piemaksa par mēnesi (€)</th>
                   <th className="pb-2 text-right font-semibold">Kopā</th>
                 </tr>
@@ -195,7 +201,6 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
                     <td className="py-2">{t.events}</td>
                     <td className="py-2 text-right">{eur(t.pay)}</td>
                     <td className="py-2 text-right">{eur(t.travel)}</td>
-                    <td className="py-2 text-right">{t.admin ? eur(t.admin) : "—"}</td>
                     <td className="py-2 pl-3">
                       <input type="hidden" name="person" value={t.name} />
                       <span className="flex gap-1.5">
@@ -207,7 +212,7 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
                   </tr>
                 ))}
                 <tr className="border-t-2 border-ink">
-                  <td className="pt-2 font-extrabold" colSpan={6}>
+                  <td className="pt-2 font-extrabold" colSpan={5}>
                     Pavisam kopā
                   </td>
                   <td className="pt-2 text-right font-extrabold">{eur(sum)}</td>
@@ -220,9 +225,9 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
               <SubmitOnce className={adminSecondary}>Saglabāt piemaksas</SubmitOnce>
             </div>
             </form>
-            {(adminCount > 0 || cleanCount > 0) && (
+            {(
               <p className="mt-2 text-xs text-ink-soft">
-                Piemaksas: Vanesai administrēšana {eur(ADMIN_FEE)} no katras privātpersonas izklaides programmas ({adminCount}×); Keitai telpu tīrīšana {eur(CLEANING_FEE)} pie katras telpu nomas ({cleanCount}×). Uzņēmumiem netiek pieskaitīts.
+                Algā automātiski iekļauts: Vanesai administrēšana {eur(ADMIN_MONTHLY)} mēnesī + {eur(ADMIN_FEE)} par katru privātpersonas izklaides programmu ({adminCount}×); Keitai telpu tīrīšana {eur(CLEANING_FEE)} par katru telpu nomu ({cleanCount}×).
               </p>
             )}
             {missing > 0 && <p className="mt-2 text-sm font-semibold text-destructive">{missing} reizēm alga vēl nav norādīta — ievadiet zemāk vai standarta cenās.</p>}
