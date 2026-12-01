@@ -107,6 +107,8 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
     // Vadītājs, kurš nav sarakstā (piem. ārējs šoferis) — arī algu sarakstā (ceļa izdevumi viņam)
     const drivers = cars.map((c) => ({ person: c.driver, name: c.driver_name }));
     for (const x of [...extras, ...drivers]) if (!people.some((p) => p.person === x.person)) people.push(x);
+    // Keita telpu nomā — tikai telpu tīrīšana (augšā), algu tabulā neparādās (arī ja agrāk saglabāta)
+    if (bonuses.some((x) => x.label === "telpu tīrīšana")) people = people.filter((p) => !CALENDAR_VENUE.includes(p.person) || cars.some((c) => c.driver === p.person));
     const rows = people.map((p) => {
       const s = saved.find((r) => r.booking_id === b.id && r.person === p.person);
       // Ceļa izdevumi — nekad nedala: tikai tam, kurš vada (iepriekš norādīts rezervācijas "Transports"), var labot
