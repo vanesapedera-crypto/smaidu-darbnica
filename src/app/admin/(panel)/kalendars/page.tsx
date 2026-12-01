@@ -492,10 +492,7 @@ export default async function CalendarPage({ searchParams }: Props) {
 
   return (
     <>
-      <PageHeader
-        title="Kalendārs"
-        description={owner ? "Visi pieteikumi un pasākumi vienuviet. Uzspiežot uz pasākuma — apstiprināšana, kas piedalās, labošana." : undefined}
-      />
+      <PageHeader title="Kalendārs" />
 
       {seesAll && (
         <>
