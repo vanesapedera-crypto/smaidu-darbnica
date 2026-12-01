@@ -18,3 +18,18 @@ export function bonusesFor(b: Pick<Booking, "inquiry_type" | "location" | "progr
   if (withVenueStaff(b, []).length) for (const e of CALENDAR_VENUE) out.push({ person: e, name: "Keita", label: "telpu tīrīšana", amount: CLEANING_FEE });
   return out;
 }
+
+/**
+ * Palīga standarta alga (ja sadaļā "Standarta algas" nav ievadīts cits):
+ * SPA un make-up ballītē — 70 €, glitera ballītē — 60 €, pārējās (slaima, Nerf u.c.) — 50 €.
+ */
+export const HELPER_RATES: { key: string; title: string; amount: number; programs: string[] }[] = [
+  { key: "paligs-spa", title: "Palīgs SPA / make-up ballītē", amount: 70, programs: ["spa-ballite", "make-up-ballite"] },
+  { key: "paligs-gliters", title: "Palīgs glitera ballītē", amount: 60, programs: ["glitteru-ballite"] },
+  { key: "paligs", title: "Palīgs (slaima, Nerf u.c. ballītes)", amount: 50, programs: [] },
+];
+export const helperDefault = (key: string) => HELPER_RATES.find((h) => h.key === key)?.amount ?? null;
+export function helperPay(slug: string | null | undefined, rate: (key: string) => number | null | undefined): number {
+  const h = HELPER_RATES.find((x) => x.programs.includes(slug ?? "")) ?? HELPER_RATES[HELPER_RATES.length - 1];
+  return rate(h.key) ?? h.amount;
+}

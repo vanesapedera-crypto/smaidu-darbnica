@@ -8,7 +8,7 @@ import { timeLabel } from "@/lib/dates";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import PageHeader from "@/components/admin/PageHeader";
 import { adminSecondary } from "@/components/admin/styles";
-import { bonusesFor } from "@/lib/payroll";
+import { bonusesFor, helperPay } from "@/lib/payroll";
 
 export const metadata = { title: "Mana alga" };
 
@@ -38,7 +38,7 @@ export default async function MyPayPage({ searchParams }: { searchParams: Promis
   const [{ data: bData }, { data: staffData }, { data: payData }, { data: rateData }, { data: carData }, privateS, businessS] = await Promise.all([
     db.from("bookings").select("*").eq("status", "Apstiprināta").gte("event_date", `${month}-01`).lt("event_date", `${shift(1)}-01`).order("event_date").order("event_time"),
     db.from("booking_staff").select("booking_id, email, status").eq("email", me),
-    db.from("payroll").select("booking_id, person, pay, travel").eq("person", me),
+    db.from("payroll").select("*").eq("person", me),
     db.from("pay_rates").select("key, amount"),
     db.from("booking_cars").select("booking_id, driver, amount").eq("driver", me),
     getServices("private"),
@@ -47,10 +47,11 @@ export default async function MyPayPage({ searchParams }: { searchParams: Promis
   const titles = new Map([...privateS, ...businessS].map((s) => [s.slug, s.title]));
   const rates = new Map(((rateData ?? []) as { key: string; amount: number | null }[]).map((r) => [r.key, r.amount]));
   const staff = (staffData ?? []) as { booking_id: string; status: string }[];
-  const pays = (payData ?? []) as { booking_id: string; pay: number | null; travel: number | null }[];
+  const pays = (payData ?? []) as { booking_id: string; pay: number | null; travel: number | null; role?: string | null }[];
   const cars = (carData ?? []) as { booking_id: string; amount: number | null }[];
 
-  const rateFor = (b: Booking) => {
+  const rateFor = (b: Booking, role?: string | null) => {
+    if (role === "paligs") return helperPay(b.program || b.service_slug, (k) => rates.get(k));
     const slug = b.program || b.service_slug || "";
     return (slug && rates.get(slug)) ?? (b.inquiry_type === "business" ? rates.get("uznemums") : atStudio(b.location) ? rates.get("telpu-noma") : undefined) ?? rates.get("default") ?? null;
   };
@@ -70,7 +71,7 @@ export default async function MyPayPage({ searchParams }: { searchParams: Promis
       return {
         b,
         title,
-        pay: p ? p.pay : rateFor(b),
+        pay: p?.pay ?? rateFor(b, p?.role),
         bonus: myBonus(b),
         travel: p && p.travel !== null ? Number(p.travel) : cars.filter((c) => c.booking_id === b.id).reduce((t, c) => t + Number(c.amount ?? 0), 0),
       };

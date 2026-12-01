@@ -12,7 +12,7 @@ import { adminInput, adminSecondary } from "@/components/admin/styles";
 import { missingTable } from "@/lib/team/files";
 import { savePayRates, savePayroll } from "@/app/admin/payroll-actions";
 import type { Car } from "@/components/admin/CarsForm";
-import { ADMIN_FEE, CLEANING_FEE, bonusesFor } from "@/lib/payroll";
+import { ADMIN_FEE, CLEANING_FEE, HELPER_RATES, bonusesFor, helperDefault, helperPay } from "@/lib/payroll";
 
 export const metadata = { title: "Algas" };
 
@@ -20,7 +20,12 @@ const MONTHS = ["janvāris", "februāris", "marts", "aprīlis", "maijs", "jūnij
 const eur = (n: number) => `${n.toLocaleString("lv-LV", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
 const val = (n: number | null | undefined) => (n === null || n === undefined ? "" : String(n).replace(".", ","));
 
-type PayRow = { booking_id: string; person: string; name: string; pay: number | null; travel: number | null };
+type PayRow = { booking_id: string; person: string; name: string; pay: number | null; travel: number | null; role?: string | null };
+/** Loma pasākumā — palīgiem sava standarta alga */
+const ROLES: { key: string; title: string }[] = [
+  { key: "", title: "Animatore" },
+  { key: "paligs", title: "Palīgs" },
+];
 type Rate = { key: string; title: string; amount: number | null };
 type Staff = { booking_id: string; email: string; name: string; status: string };
 
@@ -45,7 +50,7 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
 
   const [{ data: bData }, payRes, rateRes, { data: staffData }, privateS, businessS, carsRes] = await Promise.all([
     db.from("bookings").select("*").eq("status", "Apstiprināta").gte("event_date", `${month}-01`).lt("event_date", end).order("event_date").order("event_time"),
-    db.from("payroll").select("booking_id, person, name, pay, travel"),
+    db.from("payroll").select("*"),
     db.from("pay_rates").select("key, title, amount"),
     db.from("booking_staff").select("booking_id, email, name, status"),
     getServices("private"),
@@ -68,8 +73,10 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
     { key: "telpu-noma", title: "Telpu noma (bez programmas)" },
     { key: "uznemums", title: "Uzņēmumu / iestāžu pasākums" },
     { key: "default", title: "Pārējie pasākumi" },
+    ...HELPER_RATES.map((h) => ({ key: h.key, title: h.title })),
   ];
-  const rateFor = (b: Booking) => {
+  const rateFor = (b: Booking, role = "") => {
+    if (role === "paligs") return helperPay(b.program || b.service_slug, (k) => rates.get(k)?.amount);
     const slug = b.program || b.service_slug || "";
     const r = (slug && rates.get(slug)) || (b.inquiry_type === "business" ? rates.get("uznemums") : atStudio(b.location) ? rates.get("telpu-noma") : undefined) || rates.get("default");
     return r?.amount ?? null;
@@ -88,13 +95,15 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
     // Vadītājs, kurš nav sarakstā (piem. ārējs šoferis) — arī algu sarakstā (ceļa izdevumi viņam)
     const drivers = cars.map((c) => ({ person: c.driver, name: c.driver_name }));
     for (const x of [...extras, ...drivers]) if (!people.some((p) => p.person === x.person)) people.push(x);
-    const defPay = rateFor(b);
     const rows = people.map((p) => {
       const s = saved.find((r) => r.booking_id === b.id && r.person === p.person);
       // Ceļa izdevumi — nekad nedala: tikai tam, kurš vada (iepriekš norādīts rezervācijas "Transports"), var labot
       const fromCars = cars.filter((c) => c.driver === p.person).reduce((t, c) => t + Number(c.amount ?? 0), 0);
       const travel = s && s.travel !== null ? Number(s.travel) : fromCars || null;
-      return { ...p, pay: s ? s.pay : defPay, travel, savedRow: Boolean(s) };
+      const role = s?.role ?? "";
+      const std = rateFor(b, role);
+      // Alga: ievadītā; tukša — standarta alga pēc lomas
+      return { ...p, role, std, ownPay: s?.pay ?? null, pay: s?.pay ?? std, travel, savedRow: Boolean(s) };
     });
     const slug = b.program || b.service_slug || "";
     const title = b.inquiry_type === "business" ? b.company_name || titles.get(slug) || "Pasākums" : [atStudio(b.location) && "Telpu noma", titles.get(slug)].filter(Boolean).join(" + ") || "Pasākums";
@@ -200,6 +209,9 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
               {b.event_date!.slice(8, 10)}.{b.event_date!.slice(5, 7)}. {timeLabel(b.event_time, b.inquiry_type === "business" ? null : b.location)} · {title}
               {who && <span className="font-normal text-ink-soft"> · {who}</span>}
             </p>
+            {(b.program || b.service_slug) === "glitteru-ballite" && Number(b.children_count ?? 0) >= 7 ? (
+              <p className="text-xs font-semibold text-amber-700">Lielā grupa ({b.children_count} bērni) — vajadzīgs palīgs</p>
+            ) : null}
             {bonuses.length ? <p className="text-xs text-ink-soft">{bonuses.map((x) => `+ ${x.name} — ${x.label} ${eur(x.amount)}`).join(" · ")}</p> : null}
             {b.travel_cost ? (
               <p className="text-xs text-ink-soft">
@@ -212,6 +224,7 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
                 <thead>
                   <tr className="text-left text-ink-soft">
                     <th className="pb-1 font-semibold">Kas</th>
+                    <th className="pb-1 font-semibold">Loma</th>
                     <th className="pb-1 font-semibold">Alga (€)</th>
                     <th className="pb-1 font-semibold">Ceļa izdevumi (€)</th>
                     <th className="pb-1" />
@@ -226,7 +239,22 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
                         <input type="hidden" name={`name__${r.person}`} value={r.name} />
                       </td>
                       <td className="py-1.5 pr-2">
-                        <input name={`pay__${r.person}`} defaultValue={val(r.pay)} inputMode="decimal" placeholder="—" className={`${adminInput} max-w-28 ${r.pay === null ? "ring-2 ring-red-300" : ""}`} />
+                        <select name={`role__${r.person}`} defaultValue={r.role} className={`${adminInput} max-w-52`}>
+                          {ROLES.map((x) => (
+                            <option key={x.key} value={x.key}>
+                              {x.title}
+                            </option>
+                          ))}
+                        </select>
+                      </td>
+                      <td className="py-1.5 pr-2">
+                        <input
+                          name={`pay__${r.person}`}
+                          defaultValue={val(r.ownPay)}
+                          inputMode="decimal"
+                          placeholder={r.std !== null ? `${val(r.std)} (standarta)` : "—"}
+                          className={`${adminInput} max-w-32 ${r.pay === null ? "ring-2 ring-red-300" : ""}`}
+                        />
                       </td>
                       <td className="py-1.5 pr-2">
                         <input name={`travel__${r.person}`} defaultValue={val(r.travel)} inputMode="decimal" placeholder="0" className={`${adminInput} max-w-28`} />
@@ -247,6 +275,15 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
                       <input name="new_name" placeholder="+ cits cilvēks (vārds)" className={adminInput} />
                     </td>
                     <td className="py-1.5 pr-2">
+                      <select name="new_role" defaultValue="paligs" className={`${adminInput} max-w-52`}>
+                        {ROLES.map((x) => (
+                          <option key={x.key} value={x.key}>
+                            {x.title}
+                          </option>
+                        ))}
+                      </select>
+                    </td>
+                    <td className="py-1.5 pr-2">
                       <input name="new_pay" inputMode="decimal" placeholder="alga" className={`${adminInput} max-w-28`} />
                     </td>
                     <td className="py-1.5 pr-2">
@@ -257,6 +294,7 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
                 </tbody>
               </table>
             </div>
+            <p className="mt-2 text-xs text-ink-soft">Algu var atstāt tukšu — tad tiek ņemta standarta alga pēc lomas (iestata lapas apakšā).</p>
             <div className="mt-3">
               <SubmitOnce className={adminSecondary}>Saglabāt algas</SubmitOnce>
             </div>
@@ -276,7 +314,7 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
                 <span className="font-semibold">{r.title}</span>
                 <input type="hidden" name="rate_key" value={r.key} />
                 <input type="hidden" name={`rate_title__${r.key}`} value={r.title} />
-                <input name={`rate__${r.key}`} defaultValue={val(rates.get(r.key)?.amount)} inputMode="decimal" placeholder="€" className={`${adminInput} max-w-24`} />
+                <input name={`rate__${r.key}`} defaultValue={val(rates.get(r.key)?.amount ?? helperDefault(r.key))} inputMode="decimal" placeholder="€" className={`${adminInput} max-w-24`} />
               </label>
             ))}
           </div>

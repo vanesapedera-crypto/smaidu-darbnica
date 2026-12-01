@@ -10,6 +10,9 @@ const num = (v: FormDataEntryValue | null) => {
   return Number.isFinite(n) && n >= 0 && n < 100000 ? Math.round(n * 100) / 100 : null;
 };
 
+/** Loma: null (animatore) vai "paligs" (slaima, Nerf, SPA / make-up ballītes palīgs) */
+const role = (v: FormDataEntryValue | null) => (String(v ?? "") === "paligs" ? "paligs" : null);
+
 /** Viena pasākuma algas: katram dalībniekam alga un ceļa izdevumi; var pievienot ārēju palīgu vai noņemt viņu */
 export async function savePayroll(bookingId: string, form: FormData) {
   const { db } = await requireSection("kalendars", true);
@@ -20,11 +23,16 @@ export async function savePayroll(bookingId: string, form: FormData) {
     name: String(form.get(`name__${p}`) ?? p).slice(0, 120),
     pay: num(form.get(`pay__${p}`)),
     travel: num(form.get(`travel__${p}`)), // tikai tam, kurš vada (nedala)
+    role: role(form.get(`role__${p}`)),
     updated_at: new Date().toISOString(),
   }));
   const extra = String(form.get("new_name") ?? "").trim().slice(0, 120);
-  if (extra) rows.push({ booking_id: bookingId, person: `x:${extra}`, name: extra, pay: num(form.get("new_pay")), travel: num(form.get("new_travel")), updated_at: new Date().toISOString() });
-  if (rows.length) await db.from("payroll").upsert(rows, { onConflict: "booking_id,person" });
+  if (extra) rows.push({ booking_id: bookingId, person: `x:${extra}`, name: extra, pay: num(form.get("new_pay")), travel: num(form.get("new_travel")), role: role(form.get("new_role")), updated_at: new Date().toISOString() });
+  if (rows.length) {
+    const { error } = await db.from("payroll").upsert(rows, { onConflict: "booking_id,person" });
+    // Kolonna role vēl nav izveidota (migrācija 20261201100000) — saglabā bez lomas
+    if (error && /role/.test(error.message)) await db.from("payroll").upsert(rows.map((x) => ({ ...x, role: undefined })), { onConflict: "booking_id,person" });
+  }
   const remove = form.getAll("remove").map(String).filter((p) => p.startsWith("x:"));
   if (remove.length) await db.from("payroll").delete().eq("booking_id", bookingId).in("person", remove);
   revalidatePath("/admin/algas");
