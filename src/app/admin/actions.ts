@@ -15,7 +15,7 @@ import { ensureVenueStaff, syncStaff } from "@/lib/staff";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import { whenLabel } from "@/lib/dates";
 import { CALENDAR_HOSTS, CALENDAR_INVITES, calendarEvent, hostNames, pickHosts, withVenueStaff } from "@/lib/calendar";
-import { CONVERTED_NOTE, atStudio, googleManaged, hostsOf, withEditedMessage, withHostsLine, withOthersLine } from "@/lib/bookings";
+import { CONVERTED_NOTE, atStudio, googleManaged, hostsOf, withEditedMessage, withHostsLine, withOthersLine, withWorkshopsLine, workshopsFromForm } from "@/lib/bookings";
 import { upsertGoogleEvent } from "@/lib/google-calendar";
 import { removeBookingFromCalendars } from "@/lib/calendar-cancel";
 import { bookingCosts, bookingPrices, costsFromText, withCostOverride } from "@/lib/pricing";
@@ -86,6 +86,16 @@ export async function saveOtherPeople(id: string, form: FormData) {
   const { data } = await db.from("bookings").select("message").eq("id", id).maybeSingle();
   if (!data) return;
   await db.from("bookings").update({ message: withOthersLine((data as { message: string | null }).message, names) || null }).eq("id", id);
+  revalidatePath("/admin", "layout");
+}
+
+/** Rezervācijas radošās darbnīcas (rinda "Radošās darbnīcas: …") */
+export async function saveBookingWorkshops(id: string, form: FormData) {
+  const member = await requireSection("kalendars", true);
+  const db = (member.role === "owner" ? member.db : (supabaseAdmin() as typeof member.db | null)) ?? member.db;
+  const { data } = await db.from("bookings").select("message").eq("id", id).maybeSingle();
+  if (!data) return;
+  await db.from("bookings").update({ message: withWorkshopsLine((data as { message: string | null }).message, workshopsFromForm(form)) || null }).eq("id", id);
   revalidatePath("/admin", "layout");
 }
 
@@ -689,6 +699,8 @@ export async function createManualBooking(form: FormData) {
   // Kas piedalās (izvēles rūtiņas) + telpu nomā vienmēr Keita
   const hosts = withVenueStaff(row as unknown as Booking, pickHosts(form.getAll("hosts").filter((v): v is string => typeof v === "string")));
   if (hosts.length) row.message = withHostsLine(row.message as string | null, hostNames(hosts));
+  const ws = workshopsFromForm(form);
+  if (ws.length) row.message = withWorkshopsLine(row.message as string | null, ws);
   const approveNow = form.get("approve") === "1";
   if (!row.parent_name && !row.company_name) redirect("/admin/kalendars/jauns?kluda=vards");
   if (!row.event_date) redirect("/admin/kalendars/jauns?kluda=datums");

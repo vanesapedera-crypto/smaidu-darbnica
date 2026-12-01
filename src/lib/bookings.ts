@@ -372,8 +372,23 @@ export function withOthersLine(message: string | null | undefined, names: string
   return names ? [clean, `Arī piedalās: ${names}`].filter(Boolean).join("\n\n") : clean;
 }
 
+/** Radošās darbnīcas pasākumā — rinda "Radošās darbnīcas: Eglīšu rotājumi, Karameles" */
+export function workshopsOf(message: string | null | undefined): string[] {
+  return (message?.match(/^Radošās darbnīcas:[ \t]*([^\n]+)/m)?.[1] ?? "").split(/,\s*/).map((x) => x.trim()).filter(Boolean);
+}
+export function withWorkshopsLine(message: string | null | undefined, names: string[]): string {
+  const clean = (message ?? "").replace(/\n*^Radošās darbnīcas:[^\n]*$/m, "").trim();
+  return names.length ? [clean, `Radošās darbnīcas: ${names.join(", ")}`].filter(Boolean).join("\n\n") : clean;
+}
+/** No formas: atzīmētās darbnīcas + "cita" (ar komatu) */
+export function workshopsFromForm(form: FormData): string[] {
+  const picked = form.getAll("workshops").map((v) => String(v).trim());
+  const other = String(form.get("workshops_other") ?? "").split(",").map((x) => x.trim());
+  return [...new Set([...picked, ...other].filter(Boolean))].map((x) => x.slice(0, 80)).slice(0, 20);
+}
+
 /** Ziņojuma rindas, ko panelis pārvalda pats (labotās izmaksas, papildu pakalpojumi, kas vada) — ziņojuma labošanā tās nerāda */
-const SYSTEM_LINE = /^(Izmaksas:|Papildu pakalpojumi:|Vada:|Arī piedalās:)/;
+const SYSTEM_LINE = /^(Izmaksas:|Papildu pakalpojumi:|Vada:|Arī piedalās:|Radošās darbnīcas:)/;
 /** Ziņojums labošanai panelī — bez sistēmas rindām */
 export const editableMessage = (message: string | null | undefined) =>
   (message ?? "")

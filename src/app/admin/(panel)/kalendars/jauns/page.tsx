@@ -7,6 +7,8 @@ import { createManualBooking } from "@/app/admin/actions";
 import PageHeader from "@/components/admin/PageHeader";
 import TimeSelect from "@/components/site/TimeSelect";
 import { adminInput, adminPrimary } from "@/components/admin/styles";
+import WorkshopPicker from "@/components/admin/WorkshopPicker";
+import { workshopTitles } from "@/lib/team/workshops";
 
 export const metadata = { title: "Pievienot rezervāciju" };
 
@@ -21,8 +23,9 @@ export default async function NewBookingPage({
 }: {
   searchParams: Promise<{ kluda?: string }>;
 }) {
-  await requireSection("kalendars", true);
+  const { db } = await requireSection("kalendars", true);
   const { kluda } = await searchParams;
+  const workshops = await workshopTitles(db);
   // Ar roku pievieno tikai uzņēmumu / iestāžu pasākumus (ballītes un telpu noma nāk no mājaslapas)
   const business = true;
   const f = (label: string, el: React.ReactNode, wide = false) => (
@@ -115,6 +118,13 @@ export default async function NewBookingPage({
           <textarea name="admin_notes" rows={2} className={adminInput} />,
           true,
         )}
+
+        <fieldset className="sm:col-span-2">
+          <legend className="text-sm text-ink-soft">Radošās darbnīcas (ja ir)</legend>
+          <div className="mt-2">
+            <WorkshopPicker options={workshops} />
+          </div>
+        </fieldset>
 
         <fieldset className="sm:col-span-2">
           <legend className="text-sm text-ink-soft">

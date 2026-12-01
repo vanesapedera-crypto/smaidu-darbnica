@@ -1,4 +1,4 @@
-import { atStudio, type Booking } from "./bookings";
+import { atStudio, workshopsOf, type Booking } from "./bookings";
 import { CALENDAR_VENUE, OWNER_STAFF_EMAIL, withVenueStaff } from "./calendar";
 
 /** Administrēšana: Vanesai no katras privātpersonas izklaides programmas (ne telpu nomas, ne uzņēmumiem). */
@@ -67,6 +67,8 @@ const WORKSHOP_WORDS: [RegExp, string][] = [
 ];
 export function workshopsIn(text: string | null | undefined): string[] {
   const t = text ?? "";
+  const explicit = workshopsOf(t);
+  if (explicit.length) return explicit;
   const found = WORKSHOP_WORDS.filter(([re]) => re.test(t)).map(([, n]) => n);
   if (!found.length && /radoš\w* darbnīc/i.test(t)) found.push("Radošā darbnīca");
   return found;

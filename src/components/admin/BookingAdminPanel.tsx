@@ -1,11 +1,13 @@
-import { CalendarPlus, Car as CarIcon, ChevronDown, Pencil, Star, Users, XCircle } from "lucide-react";
+import { CalendarPlus, Car as CarIcon, ChevronDown, Palette, Pencil, Star, Users, XCircle } from "lucide-react";
 import RejectActions from "@/components/admin/RejectActions";
 import SubmitOnce from "@/components/admin/SubmitOnce";
 import CarsForm, { type Car } from "@/components/admin/CarsForm";
 import ResendUpdated from "@/components/admin/ResendUpdated";
 import StaffPanel from "@/components/admin/StaffPanel";
 import type { StaffRow } from "@/lib/staff";
-import { FIXED_VENUES, addedBy, atStudio, editableMessage, hostsOf, othersOf, phoneDigits, type Booking } from "@/lib/bookings";
+import { FIXED_VENUES, addedBy, atStudio, editableMessage, hostsOf, othersOf, phoneDigits, workshopsOf, type Booking } from "@/lib/bookings";
+import WorkshopPicker from "@/components/admin/WorkshopPicker";
+import { DEFAULT_WORKSHOPS } from "@/lib/team/workshops";
 import { CALENDAR_HOSTS, calendarEvent, hostNames, withVenueStaff } from "@/lib/calendar";
 import type { Service, SiteSettings } from "@/lib/content/types";
 import { VAT_NOTE, amountText, costsToText, eur, parseCostOverride, priceVariants, type BookingCosts } from "@/lib/pricing";
@@ -16,13 +18,15 @@ import StatusSelect from "@/components/admin/StatusSelect";
 import TimeSelect from "@/components/site/TimeSelect";
 import { reviewKind, reviewMessageText, reviewUrl } from "@/lib/review";
 import { adminInput, adminSecondary } from "@/components/admin/styles";
-import { saveBookingDetails, saveCancelReason, saveOtherPeople } from "@/app/admin/actions";
+import { saveBookingDetails, saveBookingWorkshops, saveCancelReason, saveOtherPeople } from "@/app/admin/actions";
 import { cn } from "@/lib/utils";
 
 export type BookingAdminContext = {
   programs: Service[];
   settings: SiteSettings;
   googleConnected: boolean;
+  /** Radošo darbnīcu nosaukumi izvēlei */
+  workshops?: string[];
 };
 
 /**
@@ -96,6 +100,7 @@ export default function BookingAdminPanel({
               ["Ceļa izdevumi", b.travel_cost != null && `${b.travel_cost} € (${b.travel_km} km turp un atpakaļ)`],
               ["Budžets", b.budget_range],
               ["Piedalās", [hostNames(hostEmails), othersOf(b.message)].filter(Boolean).join(", ") || null],
+              ["Radošās darbnīcas", workshopsOf(b.message).join(", ") || null],
               ["Pievienoja", addedBy(b)],
               ["Saņemts", b.created_at && new Date(b.created_at).toLocaleString("lv-LV", { dateStyle: "short", timeStyle: "short" })],
             ] as [string, React.ReactNode][]
@@ -170,6 +175,20 @@ export default function BookingAdminPanel({
             </div>
           </details>
         )}
+
+          {/* Radošās darbnīcas — atsevišķi (redzams kalendārā un algās) */}
+          {b.status !== "Atcelta" && (
+            <details className="group/s rounded-2xl ring-1 ring-line open:ring-ink">
+              <Summary icon={<Palette className="size-4" aria-hidden />}>
+                Radošās darbnīcas
+                {workshopsOf(b.message).length > 0 && <span className="ml-2 font-normal text-ink-soft">— {workshopsOf(b.message).join(", ")}</span>}
+              </Summary>
+              <form action={saveBookingWorkshops.bind(null, b.id)} className="space-y-3 border-t border-line p-4">
+                <WorkshopPicker options={ctx.workshops ?? DEFAULT_WORKSHOPS} selected={workshopsOf(b.message)} />
+                <SubmitOnce className={adminSecondary}>Saglabāt darbnīcas</SubmitOnce>
+              </form>
+            </details>
+          )}
 
           {/* Rezervācijas labošana — visa informācija un izmaksas */}
           {(() => {

@@ -75,3 +75,23 @@ export function parseItems(raw: unknown): WorkshopItem[] {
     .filter((i) => i.materialId || i.name || i.price !== null)
     .slice(0, 200);
 }
+
+/** Darbnīcu nosaukumi izvēlei rezervācijā (no sadaļas "Darbnīcas"); ja tabulas nav — pamata saraksts */
+export const DEFAULT_WORKSHOPS = [
+  "Eglīšu rotājumi",
+  "Piparkūku krāsošana",
+  "Piparkūku cepšana",
+  "Ēdamais čiekurs",
+  "Karameles",
+  "Sejas apgleznošana",
+  "Saldējuma darbnīca",
+  "Kēksiņu dekorēšana",
+  "Burvju nūjiņas",
+  "3D puzles",
+];
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export async function workshopTitles(db: any): Promise<string[]> {
+  const { data } = await db.from("workshops").select("title").order("title");
+  const titles = ((data ?? []) as { title: string }[]).map((r) => r.title.trim()).filter(Boolean);
+  return titles.length ? [...new Set(titles)] : DEFAULT_WORKSHOPS;
+}

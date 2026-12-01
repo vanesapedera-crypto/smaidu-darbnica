@@ -1,6 +1,7 @@
 import { ChevronDown } from "lucide-react";
 import { requireSection } from "@/lib/auth";
-import { hostsOf, othersOf, type Booking } from "@/lib/bookings";
+import { hostsOf, othersOf, workshopsOf, type Booking } from "@/lib/bookings";
+import { workshopTitles } from "@/lib/team/workshops";
 import { CALENDAR_HOSTS, hostNames, staffEmailOf, withVenueStaff } from "@/lib/calendar";
 import { Star } from "lucide-react";
 import { getServices, getSettings } from "@/lib/content/queries";
@@ -115,7 +116,7 @@ export default async function CalendarPage({ searchParams }: Props) {
   const pending = (pendingRes.data ?? []) as Booking[];
   const cancelled = (cancelledRes.data ?? []) as Booking[];
   const found = (searchRes.data ?? null) as Booking[] | null;
-  const ctx: BookingAdminContext = { programs, settings, googleConnected: Boolean(googleConn) };
+  const ctx: BookingAdminContext = { programs, settings, googleConnected: Boolean(googleConn), workshops: owner ? await workshopTitles(db) : undefined };
 
   // Kas piedalās un ko atbildēja (ja tabulas vēl nav — tukšs; tad rāda vārdus no "Vada:" rindas)
   const staffBy = new Map<string, StaffRow[]>();
@@ -321,7 +322,8 @@ export default async function CalendarPage({ searchParams }: Props) {
                             ) : (
                               hasProgram && <span className={owner ? "font-semibold text-destructive" : ""}>Piedalās: vēl nav norādīts</span>
                             )}
-                            {b.created_by && <> · Pievienoja: <b className="text-ink">{b.created_by}</b></>}
+                            {workshopsOf(b.message).length > 0 && <> · 🎨 {workshopsOf(b.message).join(", ")}</>}
+                          {b.created_by && <> · Pievienoja: <b className="text-ink">{b.created_by}</b></>}
                           </span>
                         )
                       );
