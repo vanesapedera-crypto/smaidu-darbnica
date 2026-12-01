@@ -108,6 +108,28 @@ export async function saveMonthBonuses(month: string, form: FormData) {
   const drop = entries.filter((e) => !e.amount).map((e) => e.person);
   if (keep.length) await db.from("payroll_bonuses").upsert(keep.map((e) => ({ month, ...e, updated_at: new Date().toISOString() })), { onConflict: "month,person" });
   if (drop.length) await db.from("payroll_bonuses").delete().eq("month", month).in("person", drop);
+
+  // Izmaksas: cik izmaksāts; atlikums (kopā + no iepriekšējā mēneša − izmaksāts) pāriet uz nākamo mēnesi
+  const pays = persons
+    .filter((p) => form.get(`paid__${p}`) !== null)
+    .map((p) => {
+      const carryIn = Number(form.get(`carry__${p}`) ?? 0) || 0;
+      // Ja piemaksa šajā pašā reizē mainīta — summu izmaksai pārrēķina ar jauno piemaksu
+      const bonusOld = Number(form.get(`extra__${p}`) ?? 0) || 0;
+      const bonusNew = num(form.get(`bonus__${p}`)) ?? 0;
+      const due = Math.round(((Number(form.get(`due__${p}`) ?? 0) || 0) - bonusOld + bonusNew) * 100) / 100;
+      const typed = num(form.get(`paid__${p}`));
+      const all = form.get(`all__${p}`) === "1";
+      return { p, due, carryIn, typed, all };
+    })
+    .filter((x) => x.typed !== null || x.all);
+  if (pays.length) {
+    const rowsP = pays.map((x) => {
+      const paid = x.all ? x.due : (x.typed ?? 0);
+      return { month, person: x.p, paid, carry_in: x.carryIn, balance: Math.round((x.due - paid) * 100) / 100, updated_at: new Date().toISOString() };
+    });
+    await db.from("payroll_payments").upsert(rowsP, { onConflict: "month,person" });
+  }
   revalidatePath("/admin/algas");
   revalidatePath("/admin/mana-alga");
 }

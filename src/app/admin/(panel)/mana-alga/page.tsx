@@ -35,7 +35,7 @@ export default async function MyPayPage({ searchParams }: { searchParams: Promis
   const db = supabaseAdmin();
   if (!db) return <PageHeader title="Mana alga" description="Pagaidām nav pieejams." />;
 
-  const [{ data: bData }, { data: staffData }, { data: payData }, { data: rateData }, { data: carData }, privateS, businessS, { data: mbData }] = await Promise.all([
+  const [{ data: bData }, { data: staffData }, { data: payData }, { data: rateData }, { data: carData }, privateS, businessS, { data: mbData }, { data: ppData }] = await Promise.all([
     db.from("bookings").select("*").eq("status", "Apstiprināta").gte("event_date", `${month}-01`).lt("event_date", `${shift(1)}-01`).order("event_date").order("event_time"),
     db.from("booking_staff").select("booking_id, email, status").eq("email", me),
     db.from("payroll").select("*").eq("person", me),
@@ -45,7 +45,10 @@ export default async function MyPayPage({ searchParams }: { searchParams: Promis
     getServices("business"),
     // Piemaksa par mēnesi (ievada priekšniecība) — tikai sava
     myName ? db.from("payroll_bonuses").select("amount, note").eq("month", month).eq("person", myName).maybeSingle() : Promise.resolve({ data: null }),
+    // Izmaksāts šomēnes un atlikums (ievada priekšniecība)
+    myName ? db.from("payroll_payments").select("paid, carry_in, balance").eq("month", month).eq("person", myName).maybeSingle() : Promise.resolve({ data: null }),
   ]);
+  const payment = (ppData ?? null) as { paid: number | null; carry_in: number | null; balance: number | null } | null;
   const monthBonus = (mbData ?? null) as { amount: number | null; note: string | null } | null;
   const extra = Number(monthBonus?.amount ?? 0);
   const titles = new Map([...privateS, ...businessS].map((s) => [s.slug, s.title]));
@@ -116,6 +119,19 @@ export default async function MyPayPage({ searchParams }: { searchParams: Promis
           </div>
         ))}
       </section>
+      {payment && (
+        <p className="mt-3 rounded-2xl bg-white px-4 py-3 text-sm ring-1 ring-line">
+          {Number(payment.carry_in ?? 0) > 0 && <>No iepriekšējā mēneša: <b>{eur(Number(payment.carry_in))}</b> · </>}
+          Izmaksāts: <b>{eur(Number(payment.paid ?? 0))}</b> ·{" "}
+          {Number(payment.balance ?? 0) > 0.004 ? (
+            <>
+              Atlikums (pāriet uz nākamo mēnesi): <b className="text-destructive">{eur(Number(payment.balance))}</b>
+            </>
+          ) : (
+            <b className="text-emerald-700">✓ viss izmaksāts</b>
+          )}
+        </p>
+      )}
       {extra > 0 && (
         <p className="mt-3 rounded-2xl bg-emerald-50 px-4 py-3 text-sm ring-1 ring-emerald-200">
           Piemaksa par mēnesi: <b>{eur(extra)}</b>
