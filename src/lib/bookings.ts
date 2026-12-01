@@ -17,10 +17,10 @@ export const googleManaged = (b: { admin_notes?: string | null }) => !(b.admin_n
  * Programmas, kas mājaslapā pašlaik nav redzamas (sarakstā, kartē, savā lapā) — piem. sezona beigusies.
  * Esošās rezervācijas panelī, e-pastos un kalendārā tāpat rāda ar pilno nosaukumu. Atkal rādīt — izņemt no saraksta.
  */
-export const HIDDEN_PROGRAMS = ["ziemassvetki-dobele"];
+export const HIDDEN_PROGRAMS: string[] = [];
 export const isHiddenProgram = (slug: string | null | undefined) => HIDDEN_PROGRAMS.includes(slug ?? "");
 /** Sezonas piedāvājums — sadaļā "Izklaides programmas" augšā, atsevišķi no ballīšu programmām */
-export const SEASONAL_PROGRAMS = ["ziemassvetki-bernudarza", "ziemassvetki-tukums", "minioni-atklaj-manu-pasauli"];
+export const SEASONAL_PROGRAMS = ["ziemassvetki-bernudarza", "ziemassvetki-tukums", "ziemassvetki-dobele", "minioni-atklaj-manu-pasauli"];
 
 /** Pieteikumu statusi — tie paši, kas tika izmantoti iepriekšējā paneļa versijā. */
 export const BOOKING_STATUSES = ["Jauns", "Apstiprināta", "Atcelta"] as const;
@@ -129,11 +129,8 @@ export const ALLOWED_WEEKDAYS: Record<string, number[]> = {};
  * (sk. booked_program_slots datubāzē), un serveris citus laikus nepieņem. Jaunu laiku pievieno šeit.
  */
 export const PROGRAM_SLOTS: Record<string, { date: string; times: string[] }[]> = {
-  "ziemassvetki-dobele": [
-    { date: "2026-12-14", times: ["09:30", "11:30"] },
-    { date: "2026-12-15", times: ["09:30", "11:30"] },
-    { date: "2026-12-16", times: ["09:30", "11:30"] },
-  ],
+  // Atjaunota 01.12 — pieejams tikai viens papildu laiks
+  "ziemassvetki-dobele": [{ date: "2026-12-15", times: ["13:30"] }],
   // Ziemassvētki klasēm Smaidu Darbnīcā (2 h) — šajos laikos telpu noma citiem automātiski aizņemta (sk. lib/availability.ts)
   "ziemassvetki-tukums": [
     { date: "2026-12-11", times: ["10:00"] },
