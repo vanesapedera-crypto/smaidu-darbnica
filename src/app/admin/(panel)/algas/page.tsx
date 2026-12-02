@@ -12,7 +12,7 @@ import MigrationNotice from "@/components/admin/team/MigrationNotice";
 import SubmitOnce from "@/components/admin/SubmitOnce";
 import { adminInput, adminSecondary } from "@/components/admin/styles";
 import { missingTable } from "@/lib/team/files";
-import { saveMonthBonuses, savePayRates, savePayroll } from "@/app/admin/payroll-actions";
+import { releasePayroll, saveMonthBonuses, savePayRates, savePayroll, unreleasePayroll } from "@/app/admin/payroll-actions";
 import type { Car } from "@/components/admin/CarsForm";
 import { ADMIN_FEE, ADMIN_MONTHLY, CLEANING_FEE, PHONE_MONTHLY, HELPER_RATES, bonusesFor, helperDefault, helperNeeded, helperPay, workshopsIn } from "@/lib/payroll";
 
@@ -59,7 +59,7 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
   const end = `${shift(1)}-01`;
 
   // Kopīgie dati (visiem mēnešiem)
-  const [payRes, rateRes, { data: staffData }, privateS, businessS, carsRes, cashRes, allPayRes, { data: rangeData }, rangeBonusRes] = await Promise.all([
+  const [payRes, rateRes, { data: staffData }, privateS, businessS, carsRes, cashRes, allPayRes, { data: rangeData }, rangeBonusRes, releaseRes] = await Promise.all([
     db.from("payroll").select("*"),
     db.from("pay_rates").select("key, title, amount"),
     db.from("booking_staff").select("booking_id, email, name, status"),
@@ -73,6 +73,8 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
     // Pasākumi no sistēmas sākuma līdz šī mēneša beigām — lai neizmaksātā alga pārietu automātiski
     db.from("bookings").select("*").eq("status", "Apstiprināta").gte("event_date", `${month < PAYROLL_START ? month : PAYROLL_START}-01`).lt("event_date", end).order("event_date").order("event_time"),
     db.from("payroll_bonuses").select("month, person, amount, note").gte("month", month < PAYROLL_START ? month : PAYROLL_START).lte("month", month),
+    // Vai šī mēneša algas jau nosūtītas meitenēm (redzamas sadaļā "Mana alga")
+    db.from("payroll_releases").select("released_at").eq("month", month).maybeSingle(),
   ]);
   if (missingTable(payRes.error) || missingTable(rateRes.error)) return <MigrationNotice title="Algas" file="20261124090000_payroll.sql" />;
   const allCash = (missingTable(cashRes.error) ? [] : (cashRes.data ?? [])) as { booking_id: string; person: string; amount: number | null; note?: string | null }[];
@@ -241,7 +243,33 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
 
       {/* Kopsavilkums */}
       <section className="mt-6 rounded-2xl bg-white p-4 ring-1 ring-line sm:p-6">
-        <h3 className="text-base font-extrabold">Kopā par mēnesi</h3>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h3 className="text-base font-extrabold">Kopā par mēnesi</h3>
+          {missingTable(releaseRes.error) ? (
+            <p className="text-xs text-ink-soft">Lai algas meitenēm rādītu tikai pēc nosūtīšanas — Supabase jāpalaiž 20261202090000_payroll_release.sql</p>
+          ) : releaseRes.data ? (
+            <div className="flex flex-wrap items-center gap-2 text-sm">
+              <span className="rounded-full bg-emerald-50 px-3 py-1.5 font-bold text-emerald-700 ring-1 ring-emerald-200">
+                ✓ Algas nosūtītas {new Date((releaseRes.data as { released_at: string }).released_at).toLocaleDateString("lv-LV", { timeZone: "Europe/Riga" })} — meitenes tās redz
+              </span>
+              <form action={unreleasePayroll.bind(null, month)}>
+                <SubmitOnce className="text-xs font-semibold text-ink-soft underline underline-offset-4 hover:text-ink">Paslēpt meitenēm</SubmitOnce>
+              </form>
+            </div>
+          ) : (
+            summary.length > 0 && (
+              <form action={releasePayroll.bind(null, month)} className="flex flex-wrap items-center gap-2">
+                {summary
+                  .filter((t) => CALENDAR_HOSTS.some((h) => h.name === t.name))
+                  .map((t) => (
+                    <input key={t.name} type="hidden" name="notify_name" value={t.name} />
+                  ))}
+                <span className="text-xs text-ink-soft">Meitenes šī mēneša algu vēl neredz</span>
+                <SubmitOnce pendingText="Sūta…" className="inline-flex items-center gap-2 rounded-full bg-ink px-4 py-2 text-sm font-extrabold text-white hover:bg-black">💶 Sūtīt algas</SubmitOnce>
+              </form>
+            )
+          )}
+        </div>
         {summary.length === 0 ? (
           <p className="mt-2 text-sm text-ink-soft">Šajā mēnesī apstiprinātu pasākumu ar dalībniekiem nav.</p>
         ) : (

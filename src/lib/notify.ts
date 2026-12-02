@@ -759,3 +759,17 @@ ${info.place ? `<p style="margin:4px 0 0;color:${SOFT}">${escape(info.place)}</p
     info.to,
   );
 }
+
+/** Algas nosūtītas — paziņojums komandas loceklim (poga uz "Mana alga") */
+export function notifyPayrollReady(info: { to: string; name: string; monthLabel: string; month: string }) {
+  return notifyTeam(
+    `Alga par ${info.monthLabel} ir klāt`,
+    "Alga",
+    "ir klāt",
+    `<p style="margin:0 0 16px">Sveika, ${escape(info.name)}!</p>
+<p style="margin:0">Alga par <b>${escape(info.monthLabel)}</b> ir aprēķināta un pārskaitīta. Panelī sadaļā <b>“Mana alga”</b> vari redzēt, par kuriem pasākumiem un cik.</p>`,
+    undefined,
+    info.to,
+    `/admin/mana-alga?m=${info.month}`,
+  );
+}

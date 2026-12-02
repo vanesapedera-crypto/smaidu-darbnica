@@ -153,3 +153,38 @@ export async function saveMonthBonuses(month: string, form: FormData) {
   revalidatePath("/admin/algas");
   revalidatePath("/admin/mana-alga");
 }
+
+const MONTH_NAMES = ["janvāri", "februāri", "martu", "aprīli", "maiju", "jūniju", "jūliju", "augustu", "septembri", "oktobri", "novembri", "decembri"];
+
+/**
+ * Poga "Sūtīt algas": no šī brīža meitenes sadaļā "Mana alga" redz šī mēneša algu,
+ * un katrai, kurai šomēnes ir alga, aiziet paziņojums telefonā un e-pastā.
+ */
+export async function releasePayroll(month: string, form: FormData) {
+  const { db, email } = await requireSection("kalendars", true);
+  if (!/^\d{4}-\d{2}$/.test(month)) return;
+  const { error } = await db.from("payroll_releases").upsert({ month, released_at: new Date().toISOString(), released_by: email }, { onConflict: "month" });
+  if (error) return;
+  const names = new Set(form.getAll("notify_name").map(String));
+  const people = CALENDAR_HOSTS.filter((h) => names.has(h.name));
+  const monthLabel = `${MONTH_NAMES[Number(month.slice(5, 7)) - 1]} ${month.slice(0, 4)}`;
+  const { pushToEmails } = await import("@/lib/push");
+  const { notifyPayrollReady } = await import("@/lib/notify");
+  await Promise.allSettled(
+    people.flatMap((h) => [
+      pushToEmails(db, [h.email], { title: "Alga ir klāt 💶", body: `Alga par ${monthLabel} — skaties sadaļā “Mana alga”`, url: `/admin/mana-alga?m=${month}`, tag: `alga-${month}` }),
+      notifyPayrollReady({ to: h.email, name: h.name, monthLabel, month }),
+    ]),
+  );
+  revalidatePath("/admin/algas");
+  revalidatePath("/admin/mana-alga");
+}
+
+/** Atcelt nosūtīšanu — meitenes šī mēneša algu atkal neredz (paziņojumus atpakaļ nevar paņemt) */
+export async function unreleasePayroll(month: string) {
+  const { db } = await requireSection("kalendars", true);
+  if (!/^\d{4}-\d{2}$/.test(month)) return;
+  await db.from("payroll_releases").delete().eq("month", month);
+  revalidatePath("/admin/algas");
+  revalidatePath("/admin/mana-alga");
+}

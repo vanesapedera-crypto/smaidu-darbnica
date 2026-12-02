@@ -11,6 +11,7 @@ import { adminInput, adminSecondary } from "@/components/admin/styles";
 import SubmitOnce from "@/components/admin/SubmitOnce";
 import { reportMyCashAll } from "@/app/admin/cash-actions";
 import { bonusesFor, helperPay } from "@/lib/payroll";
+import { missingTable } from "@/lib/team/files";
 
 export const metadata = { title: "Mana alga" };
 
@@ -37,7 +38,7 @@ export default async function MyPayPage({ searchParams }: { searchParams: Promis
   const db = supabaseAdmin();
   if (!db) return <PageHeader title="Mana alga" description="Pagaidām nav pieejams." />;
 
-  const [{ data: bData }, { data: staffData }, { data: payData }, { data: rateData }, { data: carData }, privateS, businessS, { data: mbData }, { data: ppData }, { data: cashData }] = await Promise.all([
+  const [{ data: bData }, { data: staffData }, { data: payData }, { data: rateData }, { data: carData }, privateS, businessS, { data: mbData }, { data: ppData }, { data: cashData }, releaseRes] = await Promise.all([
     db.from("bookings").select("*").eq("status", "Apstiprināta").gte("event_date", `${month}-01`).lt("event_date", `${shift(1)}-01`).order("event_date").order("event_time"),
     db.from("booking_staff").select("booking_id, email, status").eq("email", me),
     db.from("payroll").select("*").eq("person", me),
@@ -51,7 +52,11 @@ export default async function MyPayPage({ searchParams }: { searchParams: Promis
     myName ? db.from("payroll_payments").select("paid, carry_in, balance").eq("month", month).eq("person", myName).maybeSingle() : Promise.resolve({ data: null }),
     // Klienta nauda, kas pēc pasākuma palika pie manis (atskaita no izmaksas)
     myName ? db.from("booking_cash").select("*").eq("person", myName) : Promise.resolve({ data: [] }),
+    // Vai Kristīne šī mēneša algas jau nosūtījusi (līdz tam summas nerāda)
+    db.from("payroll_releases").select("released_at").eq("month", month).maybeSingle(),
   ]);
+  // Tabulas vēl nav (migrācija nav palaista) — rāda kā līdz šim
+  const released = Boolean(releaseRes.data) || missingTable(releaseRes.error);
   const myCash = (cashData ?? []) as { booking_id: string; amount: number | null; note?: string | null }[];
   const cashNote = (id: string) => myCash.find((c) => c.booking_id === id && c.note)?.note ?? "";
   const cashFor = (id: string) => myCash.filter((c) => c.booking_id === id).reduce((t, c) => t + Number(c.amount ?? 0), 0);
@@ -118,19 +123,27 @@ export default async function MyPayPage({ searchParams }: { searchParams: Promis
         </Link>
       </div>
 
+      {!released && (
+        <p className="mt-6 rounded-2xl bg-brand-soft px-4 py-3 text-sm font-semibold ring-1 ring-line">
+          Alga par šo mēnesi vēl nav nosūtīta. Kad Kristīne to nosūtīs, šeit parādīsies summas un tu saņemsi paziņojumu.
+        </p>
+      )}
       <section className="mt-6 grid gap-3 sm:grid-cols-3">
-        {[
-          ["Pasākumi", String(rows.length)],
-          ["Alga" + (extra ? " + piemaksa" : ""), eur(pay + bonus + extra)],
-          ["Kopā ar ceļa izdevumiem", eur(pay + bonus + extra + travel)],
-        ].map(([k, v]) => (
+        {(released
+          ? [
+              ["Pasākumi", String(rows.length)],
+              ["Alga" + (extra ? " + piemaksa" : ""), eur(pay + bonus + extra)],
+              ["Kopā ar ceļa izdevumiem", eur(pay + bonus + extra + travel)],
+            ]
+          : [["Pasākumi", String(rows.length)]]
+        ).map(([k, v]) => (
           <div key={k} className="rounded-2xl bg-white p-4 ring-1 ring-line">
             <p className="text-sm text-ink-soft">{k}</p>
             <p className="mt-1 text-2xl font-extrabold">{v}</p>
           </div>
         ))}
       </section>
-      {payment && (
+      {released && payment && (
         <p className="mt-3 rounded-2xl bg-white px-4 py-3 text-sm ring-1 ring-line">
           {Number(payment.carry_in ?? 0) > 0 && <>No iepriekšējā mēneša: <b>{eur(Number(payment.carry_in))}</b> · </>}
           Izmaksāts: <b>{eur(Number(payment.paid ?? 0))}</b> ·{" "}
@@ -143,7 +156,7 @@ export default async function MyPayPage({ searchParams }: { searchParams: Promis
           )}
         </p>
       )}
-      {extra > 0 && (
+      {released && extra > 0 && (
         <p className="mt-3 rounded-2xl bg-emerald-50 px-4 py-3 text-sm ring-1 ring-emerald-200">
           Piemaksa par mēnesi: <b>{eur(extra)}</b>
           {monthBonus?.note ? ` — ${monthBonus.note}` : ""}
@@ -160,8 +173,8 @@ export default async function MyPayPage({ searchParams }: { searchParams: Promis
                 <tr className="text-left text-ink-soft">
                   <th className="pb-2 font-semibold">Datums</th>
                   <th className="pb-2 font-semibold">Pasākums</th>
-                  <th className="pb-2 text-right font-semibold">Alga</th>
-                  <th className="pb-2 text-right font-semibold">Ceļa izdevumi</th>
+                  {released && <th className="pb-2 text-right font-semibold">Alga</th>}
+                  {released && <th className="pb-2 text-right font-semibold">Ceļa izdevumi</th>}
                 </tr>
               </thead>
               <tbody>
@@ -172,15 +185,17 @@ export default async function MyPayPage({ searchParams }: { searchParams: Promis
                     </td>
                     <td className="py-2 font-semibold">
                       {r.title}
-                      {r.bonus.map((x) => (
+                      {released && r.bonus.map((x) => (
                         <span key={x.label} className="block text-xs font-normal text-ink-soft">
                           {x.label} ({eur(x.amount)}, iekļauts algā)
                         </span>
                       ))}
                     </td>
-                    <td className="py-2 text-right">{r.pay === null && !r.bonus.length ? <span className="text-ink-soft">vēl nav norādīta</span> : eur(Number(r.pay ?? 0) + r.bonus.reduce((a, x) => a + x.amount, 0))}
-                      <span className="block text-[11px] text-ink-soft">{r.source}</span></td>
-                    <td className="py-2 text-right">{r.travel ? eur(r.travel) : "—"}</td>
+                    {released && (
+                      <td className="py-2 text-right">{r.pay === null && !r.bonus.length ? <span className="text-ink-soft">vēl nav norādīta</span> : eur(Number(r.pay ?? 0) + r.bonus.reduce((a, x) => a + x.amount, 0))}
+                        <span className="block text-[11px] text-ink-soft">{r.source}</span></td>
+                    )}
+                    {released && <td className="py-2 text-right">{r.travel ? eur(r.travel) : "—"}</td>}
                   </tr>
                 ))}
               </tbody>
