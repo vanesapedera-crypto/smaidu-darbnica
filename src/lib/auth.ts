@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import type { Session } from "@supabase/supabase-js";
 import { createUserClient, isSupabaseConfigured, supabase } from "@/lib/supabase";
 import { ACCESS_COOKIE, REFRESH_COOKIE, cookieOptions } from "@/lib/auth-cookies";
+import { supabaseAdmin } from "@/lib/supabase-admin";
 import { ALL_SECTIONS, SECTIONS, isSection, type Section } from "@/lib/team/sections";
 
 /**
@@ -133,4 +134,24 @@ export async function requireSection(section: Section, edit = false): Promise<Me
   const member = await requireMember();
   if (!canSee(member, section) || (edit && !isManagerRole(member.role))) redirect(homeFor(member));
   return member;
+}
+
+/**
+ * Rezervāciju labošana kalendārā: administratore un vadība (Kristīne). Vadībai — ar servera atslēgu,
+ * jo datubāzē rezervācijas drīkst mainīt tikai administratore (RLS).
+ */
+export async function requireBookingEditor(): Promise<MemberContext> {
+  const member = await requireSection("kalendars", true);
+  if (member.role === "owner") return member;
+  const admin = supabaseAdmin();
+  return admin ? { ...member, db: admin as unknown as MemberContext["db"] } : member;
+}
+
+/** Tas pats API maršrutiem: null, ja nav administratore vai vadība */
+export async function getBookingEditor(): Promise<MemberContext | null> {
+  const member = await getMember();
+  if (!member || !isManagerRole(member.role) || !canSee(member, "kalendars")) return null;
+  if (member.role === "owner") return member;
+  const admin = supabaseAdmin();
+  return admin ? { ...member, db: admin as unknown as MemberContext["db"] } : null;
 }

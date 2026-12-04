@@ -76,6 +76,8 @@ export default async function CalendarPage({ searchParams }: Props) {
   const view: "saraksts" | "menesis" = (skats ?? (await cookies()).get("sd_skats")?.value) === "menesis" ? "menesis" : "saraksts";
   const day1 = diena && /^\d{4}-\d{2}-\d{2}$/.test(diena) ? diena : null;
   const owner = role === "owner";
+  // Labot rezervācijas (kas piedalās, laiks, statuss u.c.) var administratore un vadība (Kristīne)
+  const canEdit = owner || role === "manager";
   // Kristīne (vadība) — informēta par visu: redz jaunos, atceltos un komandas atbildes (bez labošanas)
   const seesAll = true; // visa komanda redz pilnīgi visu to pašu, ko administratore — tikai bez labošanas
   // Ielogojusies animatore (pēc e-pasta CALENDAR_HOSTS sarakstā) — viņas vadītās rezervācijas izceļ ar "Tu piedalies"
@@ -110,13 +112,13 @@ export default async function CalendarPage({ searchParams }: Props) {
         term
           ? db.from("bookings").select("*").or(["parent_name", "company_name", "phone", "email"].map((c) => `${c}.ilike.%${term}%`).join(",")).order("event_date", { ascending: false, nullsFirst: false })
           : Promise.resolve({ data: null }),
-        owner ? googleConnection(db) : Promise.resolve(null),
+        canEdit && googleDb ? googleConnection(googleDb) : Promise.resolve(null),
       ])
     : [{ data: null }, { data: null }, { data: null }, null];
   const pending = (pendingRes.data ?? []) as Booking[];
   const cancelled = (cancelledRes.data ?? []) as Booking[];
   const found = (searchRes.data ?? null) as Booking[] | null;
-  const ctx: BookingAdminContext = { programs, settings, googleConnected: Boolean(googleConn), workshops: owner ? await workshopTitles(db) : undefined };
+  const ctx: BookingAdminContext = { programs, settings, googleConnected: Boolean(googleConn), workshops: canEdit ? await workshopTitles(googleDb ?? db) : undefined };
 
   // Kas piedalās un ko atbildēja (ja tabulas vēl nav — tukšs; tad rāda vārdus no "Vada:" rindas)
   const staffBy = new Map<string, StaffRow[]>();
@@ -333,7 +335,7 @@ export default async function CalendarPage({ searchParams }: Props) {
                   <ChevronDown className="hidden size-4 text-ink-soft transition-transform group-open:rotate-180 sm:block" aria-hidden />
                 </summary>
               )}
-              {owner ? (
+              {canEdit ? (
                 <BookingAdminPanel b={b} labelText={label(b)} costs={c} ctx={ctx} staff={staffBy.get(b.id) ?? []} cars={((carsData ?? []) as (Car & { booking_id: string })[]).filter((x) => x.booking_id === b.id)} />
               ) : (
                 <>

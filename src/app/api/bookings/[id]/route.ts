@@ -1,15 +1,15 @@
 import { after, NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
-import { getAdmin } from "@/lib/auth";
+import { getBookingEditor } from "@/lib/auth";
 import { BOOKING_STATUSES, withHostsLine, type Booking } from "@/lib/bookings";
 import { hostNames, pickHosts, withVenueStaff } from "@/lib/calendar";
 import { removeBookingFromCalendars } from "@/lib/calendar-cancel";
 import { sendConfirmation } from "@/lib/booking-confirm";
 import { ensureVenueStaff, syncStaff } from "@/lib/staff";
 
-/** Pieteikuma statusa maiņa administrēšanas panelī. Pieejama tikai administratoram. */
+/** Pieteikuma statusa maiņa administrēšanas panelī. Pieejama administratorei un vadībai (Kristīnei). */
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const admin = await getAdmin();
+  const admin = await getBookingEditor();
   if (!admin) {
     return NextResponse.json({ success: false, error: "Nav autorizēts" }, { status: 401 });
   }

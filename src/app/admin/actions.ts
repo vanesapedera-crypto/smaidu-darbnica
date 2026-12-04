@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireAdmin, requireSection, clearSession, saveSession, accessOf, homeFor } from "@/lib/auth";
+import { requireAdmin, requireBookingEditor, requireSection, clearSession, saveSession, accessOf, homeFor } from "@/lib/auth";
 import { createUserClient, isSupabaseConfigured, supabase } from "@/lib/supabase";
 import { getEntity } from "@/lib/admin/entities";
 import { parse, slugify, setPath } from "@/lib/admin/fields";
@@ -66,7 +66,7 @@ export async function logout() {
 /* ------------------------------ Pieteikumi ------------------------------ */
 
 export async function saveBookingNotes(id: string, form: FormData) {
-  const { db } = await requireAdmin();
+  const { db } = await requireBookingEditor();
   const notes = String(form.get("admin_notes") ?? "").slice(0, 5000);
   await db.from("bookings").update({ admin_notes: notes }).eq("id", id);
   revalidatePath("/admin", "layout");
@@ -100,7 +100,7 @@ export async function saveBookingWorkshops(id: string, form: FormData) {
 }
 
 export async function saveCancelReason(id: string, form: FormData) {
-  const { db } = await requireAdmin();
+  const { db } = await requireBookingEditor();
   const reason = String(form.get("cancel_reason") ?? "").trim().slice(0, 1000) || null;
   await db.from("bookings").update({ cancel_reason: reason }).eq("id", id);
   revalidatePath("/admin", "layout");
@@ -113,7 +113,7 @@ export async function saveCancelReason(id: string, form: FormData) {
  * tukšs lauks — atkal automātiskais aprēķins.
  */
 export async function saveBookingDetails(id: string, form: FormData) {
-  const { db } = await requireAdmin();
+  const { db } = await requireBookingEditor();
   const { data: before } = await db.from("bookings").select("*").eq("id", id).single();
   const b = before as Booking | null;
   if (!b) return;
@@ -185,7 +185,7 @@ export async function saveBookingDetails(id: string, form: FormData) {
 
 /** Klients apstiprināja citā veidā (pa telefonu, WhatsApp) — atzīmē to panelī ar roku */
 export async function markClientConfirmed(id: string) {
-  const { db } = await requireAdmin();
+  const { db } = await requireBookingEditor();
   await db.from("bookings").update({ client_confirmed_at: new Date().toISOString() }).eq("id", id);
   revalidatePath("/admin", "layout");
 }
@@ -195,7 +195,7 @@ export async function markClientConfirmed(id: string) {
  * (teksts pēc tā, vai bija telpu noma vai izklaides programma — sk. lib/review.ts) un atzīmē, kad tas nosūtīts.
  */
 export async function sendReviewRequest(id: string): Promise<ActionState> {
-  const { db } = await requireAdmin();
+  const { db } = await requireBookingEditor();
   const { data } = await db.from("bookings").select("*").eq("id", id).single();
   const b = data as Booking | null;
   if (!b?.email) return { error: "Pieteikumā nav e-pasta." };
@@ -439,7 +439,7 @@ export async function disconnectGoogle() {
  * Atkārtoti spiežot, tiek atjaunots tas pats notikums (nevis izveidots jauns).
  */
 export async function addToGoogleCalendar(id: string, hosts: string[]): Promise<{ error?: string; ok?: boolean }> {
-  const { db } = await requireAdmin();
+  const { db } = await requireBookingEditor();
   const { data } = await db.from("bookings").select("*").eq("id", id).single();
   const b = data as Booking | null;
   if (!b) return { error: "Pieteikums nav atrasts." };
@@ -527,7 +527,7 @@ async function programInfo(db: Awaited<ReturnType<typeof requireAdmin>>["db"], b
  * (tikai telpu noma), rezervāciju apstiprina un klientam aiziet parastais apstiprinājums ar piebildi par programmu.
  */
 export async function approveWithoutProgram(id: string): Promise<{ error?: string; ok?: boolean }> {
-  const { db } = await requireAdmin();
+  const { db } = await requireBookingEditor();
   const { data } = await db.from("bookings").select("*").eq("id", id).single();
   const b = data as Booking | null;
   if (!b) return { error: "Pieteikums nav atrasts." };
@@ -554,7 +554,7 @@ export async function approveWithoutProgram(id: string): Promise<{ error?: strin
  * Ja rezervācija jau bija apstiprināta — notikumu izņem no kalendāriem.
  */
 export async function rejectBooking(id: string): Promise<{ error?: string; ok?: boolean; emailed?: boolean }> {
-  const { db } = await requireAdmin();
+  const { db } = await requireBookingEditor();
   const { data } = await db.from("bookings").select("*").eq("id", id).single();
   const b = data as Booking | null;
   if (!b) return { error: "Pieteikums nav atrasts." };
@@ -598,7 +598,7 @@ export async function rejectBooking(id: string): Promise<{ error?: string; ok?: 
 
 /** "Jautāt komandai": saglabā, kas piedalās, un atzīmētajām aiziet jautājums. Klientam vēl nekas netiek sūtīts. */
 export async function askStaff(id: string, emails: string[]): Promise<{ error?: string; ok?: boolean }> {
-  const { db } = await requireAdmin();
+  const { db } = await requireBookingEditor();
   const { data } = await db.from("bookings").select("*").eq("id", id).single();
   const b = data as Booking | null;
   if (!b) return { error: "Pieteikums nav atrasts." };
@@ -616,7 +616,7 @@ export async function askStaff(id: string, emails: string[]): Promise<{ error?: 
  * komandai (tām, kas atbildēja "Varu") — kalendāra notikums.
  */
 export async function approveAndNotify(id: string): Promise<{ error?: string; ok?: boolean }> {
-  const { db } = await requireAdmin();
+  const { db } = await requireBookingEditor();
   const { data } = await db.from("bookings").select("*").eq("id", id).single();
   const b = data as Booking | null;
   if (!b) return { error: "Pieteikums nav atrasts." };
@@ -638,7 +638,7 @@ export async function approveAndNotify(id: string): Promise<{ error?: string; ok
  * Google kalendārā tas pats notikums tiek atjaunots (nevis izveidots jauns).
  */
 export async function resendUpdatedConfirmation(id: string): Promise<{ error?: string; ok?: boolean; emailed?: boolean }> {
-  const { db } = await requireAdmin();
+  const { db } = await requireBookingEditor();
   const { data } = await db.from("bookings").select("*").eq("id", id).single();
   const b = data as Booking | null;
   if (!b) return { error: "Pieteikums nav atrasts." };
