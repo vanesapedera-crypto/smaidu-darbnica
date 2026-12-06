@@ -182,7 +182,6 @@ async function teamCopy(clientTo: string, subject: string, html: string) {
     console.error("[notify] team copy failed", e);
   }
 }
-const senderEmail = () => sender().match(/<([^>]+)>/)?.[1] ?? sender();
 
 /**
  * E-pasts klientam, kad panelī pieteikuma statuss nomainīts uz "Apstiprināta".
@@ -358,7 +357,10 @@ export async function sendCalendarInvite(event: CalendarEvent, attendees: string
   if (!key || attendees.length === 0) return;
 
   // cancel — atcelšana (METHOD:CANCEL ar to pašu UID): Google kalendārs notikumu izņem no saņēmēja kalendāra
-  const ics = calendarIcs(event, { uid, organizer: senderEmail(), attendees, cancel });
+  // Organizators — īsta pastkastīte: kad meitene kalendārā atbild "Jā", atbilde aiziet uz to
+  // (sūtītājam pieteikumi@smaidudarbnica.lv pastkastītes nav — meitenēm atnāca "Ziņojums nav nosūtīts")
+  const organizer = process.env.NOTIFY_EMAIL_PRIVATE || "smaidu.darbniica@gmail.com";
+  const ics = calendarIcs(event, { uid, organizer, attendees, cancel });
   const html = `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.6;color:#1a1816">
 <p style="font-size:18px;margin:0 0 12px"><b>${escape(event.text)}</b></p>
 ${event.location ? `<p style="margin:0 0 12px">${escape(event.location)}</p>` : ""}
