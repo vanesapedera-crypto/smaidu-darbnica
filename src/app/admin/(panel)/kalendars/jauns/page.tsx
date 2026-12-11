@@ -93,9 +93,17 @@ export default async function NewBookingPage({
           />,
         )}
         {f(
-          "Laiks",
+          "Laiks no",
           <TimeSelect
             name="event_time"
+            defaultValue=""
+            className={adminInput}
+          />,
+        )}
+        {f(
+          "līdz (nav obligāti)",
+          <TimeSelect
+            name="event_time_end"
             defaultValue=""
             className={adminInput}
           />,

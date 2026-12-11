@@ -282,7 +282,8 @@ export default function BookingAdminPanel({
                         true,
                       )}
                     {field("Datums", <input type="date" name="event_date" defaultValue={b.event_date?.slice(0, 10) ?? ""} className={adminInput} />)}
-                    {field("Laiks", <TimeSelect name="event_time" defaultValue={b.event_time?.slice(0, 5) ?? ""} className={adminInput} />)}
+                    {field("Laiks no", <TimeSelect name="event_time" defaultValue={b.event_time?.slice(0, 5) ?? ""} className={adminInput} />)}
+                    {field("līdz (nav obligāti)", <TimeSelect name="event_time_end" defaultValue={b.event_time?.match(/[–-]\s*(\d{2}:\d{2})/)?.[1] ?? ""} className={adminInput} />)}
                     {field("Bērnu skaits", <input type="number" name="children_count" min={1} max={1000} defaultValue={b.children_count ?? ""} className={adminInput} />)}
                     {isPrivate && field("Vecums", <input name="child_age" defaultValue={b.child_age ?? ""} className={adminInput} />)}
                     {isPrivate

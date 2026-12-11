@@ -27,6 +27,9 @@ export function dateWords(iso: unknown, now: Date = new Date()): string {
 export function timeLabel(time: string | null | undefined, location: string | null | undefined): string {
   const start = (time ?? "").slice(0, 5);
   if (!start) return "";
+  // Laiks "no–līdz", ievadīts panelī (piem. "10:00-12:00")
+  const range = (time ?? "").match(/^(\d{2}:\d{2})\s*[–-]\s*(\d{2}:\d{2})/);
+  if (range) return `${range[1]}–${range[2]}`;
   // Programma noteiktā vietā ar zināmu ilgumu — laika posms ("09:00–10:00")
   const hours = fixedVenueHours(location);
   if (hours && /^\d{2}:\d{2}$/.test(start)) {

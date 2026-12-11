@@ -63,6 +63,14 @@ export async function logout() {
   redirect("/admin/login");
 }
 
+/** Laiks panelī: sākums un (ja ievadīts un vēlāks) beigas — glabājas vienā laukā "10:00-12:00" */
+function withEndTime(start: string, end: string): string | null {
+  if (!/^\d{1,2}:\d{2}$/.test(start)) return null;
+  const s = start.padStart(5, "0");
+  const e = /^\d{1,2}:\d{2}$/.test(end) ? end.padStart(5, "0") : "";
+  return e && e > s ? `${s}-${e}` : s;
+}
+
 /* ------------------------------ Pieteikumi ------------------------------ */
 
 export async function saveBookingNotes(id: string, form: FormData) {
@@ -123,7 +131,7 @@ export async function saveBookingDetails(id: string, form: FormData) {
   const count = String(form.get("children_count") ?? "").trim();
   const row: Record<string, unknown> = {};
   if (/^\d{4}-\d{2}-\d{2}$/.test(date)) row.event_date = date;
-  row.event_time = /^\d{1,2}:\d{2}$/.test(time) ? time.padStart(5, "0") : null;
+  row.event_time = withEndTime(time, String(form.get("event_time_end") ?? "").trim());
   const n = Number(count);
   row.children_count = count && Number.isInteger(n) && n > 0 && n <= 1000 ? n : null;
 
@@ -684,7 +692,7 @@ export async function createManualBooking(form: FormData) {
     program: isBusiness ? null : slug,
     service_slug: isBusiness ? slug : null,
     event_date: str("event_date"),
-    event_time: str("event_time"),
+    event_time: withEndTime(String(form.get("event_time") ?? "").trim(), String(form.get("event_time_end") ?? "").trim()),
     location,
     address: str("address"),
     event_city: isBusiness ? str("event_city") : null,

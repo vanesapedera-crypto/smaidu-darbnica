@@ -84,7 +84,11 @@ export function calendarEvent(b: Booking, title: string, costs?: BookingCosts | 
   if (time) {
     const h = Number(time[1]);
     const hours = inVenue ? SLOT_HOURS : TRAVEL_HOURS;
-    dates = `${day(date)}T${pad(h)}${time[2]}00/${day(date)}T${pad(h + hours)}${time[2]}00`;
+    // Ja panelī ievadīts beigu laiks ("10:00-12:00") — notikums līdz tam
+    const end = b.event_time?.match(/[–-]\s*(\d{1,2}):(\d{2})/);
+    dates = end
+      ? `${day(date)}T${pad(h)}${time[2]}00/${day(date)}T${pad(Number(end[1]))}${end[2]}00`
+      : `${day(date)}T${pad(h)}${time[2]}00/${day(date)}T${pad(h + hours)}${time[2]}00`;
   } else {
     dates = `${day(date)}/${day(new Date(date.getTime() + 24 * 60 * 60 * 1000))}`;
   }
