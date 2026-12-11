@@ -140,7 +140,7 @@ ${info.costs ? costTable(info.costs) : ""}
         from: sender(),
         // Visi pieteikumi (uzņēmumu un privātie) nāk uz vienu adresi; ja vajag dalīt — iestatiet NOTIFY_EMAIL uzņēmumiem
         to: teamInbox((isBusiness && process.env.NOTIFY_EMAIL) || undefined),
-        reply_to: email || undefined,
+        reply_to: email || defaultReplyTo(),
         subject,
         html: shell(isBusiness ? "Jauns" : "Jauna", isBusiness ? "pieprasījums" : "rezervācija", body),
       }),
@@ -154,6 +154,11 @@ ${info.costs ? costTable(info.costs) : ""}
 
 /** Sūtītāja adrese un tās e-pasta daļa (kalendāra ielūguma organizatoram) */
 const sender = () => process.env.NOTIFY_FROM || "Smaidu Darbnīca <onboarding@resend.dev>";
+/**
+ * Sūtītāja adresei (pieteikumi@smaidudarbnica.lv) nav pastkastītes — ja e-pastam nav citas atbildes adreses,
+ * atbilde aiziet uz rezervāciju Gmail (citādi atbildētājs saņem "Nepilnīga piegāde").
+ */
+const defaultReplyTo = () => process.env.NOTIFY_EMAIL_PRIVATE || "smaidu.darbniica@gmail.com";
 /** Kristīne (priekšniece) — vienmēr informēta par visu: pieteikumi, komandas atbildes, atcelšanas, atsauksmes */
 export const BOSS_EMAIL = "smaidu.darbnica@gmail.com";
 /** Administratore + priekšniece (bez atkārtojumiem) */
@@ -174,7 +179,7 @@ async function teamCopy(clientTo: string, subject: string, html: string) {
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from: sender(), to, subject: `[Kopija] ${subject}`, html: banner + safe }),
+      body: JSON.stringify({ from: sender(), to, reply_to: defaultReplyTo(), subject: `[Kopija] ${subject}`, html: banner + safe }),
       signal: AbortSignal.timeout(8000),
     });
     if (!res.ok) console.error("[notify] Resend (kopija)", res.status, await res.text());
@@ -413,7 +418,7 @@ async function notifyTeam(subject: string, title: string, sticker: string, body:
       body: JSON.stringify({
         from: sender(),
         to: to ? [to] : teamInbox(),
-        reply_to: replyTo || undefined,
+        reply_to: replyTo || defaultReplyTo(),
         subject,
         html,
       }),
@@ -614,6 +619,7 @@ ${facts([
       body: JSON.stringify({
         from: sender(),
         to: teamInbox(),
+        reply_to: defaultReplyTo(),
         subject: `Jauna atsauksme: ${t.author}${stars ? ` ${stars}` : ""}`,
         html: shell("Jauna", "atsauksme", body),
       }),

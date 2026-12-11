@@ -7,7 +7,7 @@ import { atStudio, googleManaged } from "@/lib/bookings";
 import { type Booking } from "@/lib/bookings";
 import { whenLabel } from "@/lib/dates";
 import { getServices } from "@/lib/content/queries";
-import { notifyStaffAssigned, notifyStaffDeclined, notifyStaffReady, sendCalendarInvite } from "@/lib/notify";
+import { notifyStaffAssigned, notifyStaffDeclined, notifyStaffReady } from "@/lib/notify";
 import { pushToAdmin, pushToEmails } from "@/lib/push";
 
 /** Kas piedalās pasākumā un ko atbildēja (tabula booking_staff) */
@@ -98,7 +98,7 @@ export async function answerStaff(db: MemberContext["db"], bookingId: string, em
  * Apstiprinātai rezervācijai — kalendāra ielūgums tam, kas atbildēja "Varu":
  *  1) ja notikums jau ir Google kalendārā — pievieno viņu viesos (citu neko nemaina);
  *  2) ja notikuma vēl nav — izveido to ar visiem, kas atbildējuši "Varu";
- *  3) ja Google kalendārs nav savienots vai neizdodas — .ics ielūgums uz e-pastu (Google to ieliek kalendārā).
+ * Abos gadījumos bez e-pasta — notikums tāpat parādās viņas Google kalendārā.
  */
 async function addToGoogleGuests(b: Booking, email: string) {
   const admin = supabaseAdmin() as MemberContext["db"] | null;
@@ -113,10 +113,10 @@ async function addToGoogleGuests(b: Booking, email: string) {
     if (added === "missing") {
       const { data } = await admin.from("booking_staff").select("email, status").eq("booking_id", b.id);
       const yes = ((data ?? []) as { email: string; status: string }[]).filter((r) => r.status === "var").map((r) => r.email);
-      if (await upsertGoogleEvent(admin, b.id, event, [...new Set([...event.guests, ...withVenueStaff(b, [...yes, who])])])) return;
+      await upsertGoogleEvent(admin, b.id, event, [...new Set([...event.guests, ...withVenueStaff(b, [...yes, who])])], true);
     }
   }
-  await sendCalendarInvite(event, [who], `rezervacija-${b.id}@smaidudarbnica.lv`);
+  // E-pastu (.ics ielūgumu) atbildot "Varu" nesūta — ja Google kalendārs nav savienots, notikums viņai kalendārā neparādās
 }
 
 /**

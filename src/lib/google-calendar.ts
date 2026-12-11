@@ -114,7 +114,9 @@ function times(dates: string) {
  * Ieliek (vai atjauno) rezervācijas notikumu savienotajā Google kalendārā un nosūta ielūgumus viesiem.
  * Atgriež true, ja izdevās; false — tad jāsūta parastais .ics ielūgums.
  */
-export async function upsertGoogleEvent(db: AdminContext["db"], bookingId: string, event: CalendarEvent, guests: string[]): Promise<boolean> {
+export async function upsertGoogleEvent(db: AdminContext["db"], bookingId: string, event: CalendarEvent, guests: string[], silent = false): Promise<boolean> {
+  // silent — viesus pievieno bez e-pasta (notikums viņu Google kalendārā parādās tāpat)
+  const updates = silent ? "none" : "all";
   const conn = await googleConnection(db);
   if (!conn) return false;
   const token = await accessToken(conn.refreshToken);
@@ -133,7 +135,7 @@ export async function upsertGoogleEvent(db: AdminContext["db"], bookingId: strin
   };
   const headers = { Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
   try {
-    let res = await fetch(`${API}?sendUpdates=all`, { method: "POST", headers, body: JSON.stringify(body), signal: AbortSignal.timeout(10000) });
+    let res = await fetch(`${API}?sendUpdates=${updates}`, { method: "POST", headers, body: JSON.stringify(body), signal: AbortSignal.timeout(10000) });
     // Notikums jau ir Google kalendārā — Vanesa to uztur pati (laiks, datums, viesi), sistēma to NEMAINA.
     // Vienīgais izņēmums: sistēmas pagaidu ieraksts "🆕 JAUNS" (jauns pieteikums), ko apstiprinot nomaina ar pilno informāciju.
     if (res.status === 409) {
@@ -146,7 +148,7 @@ export async function upsertGoogleEvent(db: AdminContext["db"], bookingId: strin
         .filter((a) => a.email && !known.has(a.email.toLowerCase()) && a.email.toLowerCase() !== own)
         .map((a) => ({ email: a.email!.toLowerCase() }));
       const merged = { ...body, attendees: [...body.attendees, ...kept] };
-      res = await fetch(`${API}/${id}?sendUpdates=all`, { method: "PUT", headers, body: JSON.stringify(merged), signal: AbortSignal.timeout(10000) });
+      res = await fetch(`${API}/${id}?sendUpdates=${updates}`, { method: "PUT", headers, body: JSON.stringify(merged), signal: AbortSignal.timeout(10000) });
     }
     if (!res.ok) console.error("[google] event", res.status, await res.text());
     return res.ok;
@@ -157,7 +159,8 @@ export async function upsertGoogleEvent(db: AdminContext["db"], bookingId: strin
 }
 
 /**
- * Esošam Google notikumam pievieno viesus (piem. animatori, kas atbildēja "Varu") un nosūta viņiem ielūgumu.
+ * Esošam Google notikumam pievieno viesus (piem. animatori, kas atbildēja "Varu") — bez e-pasta:
+ * notikums viņu Google kalendārā parādās, bet ielūguma e-pasts netiek sūtīts.
  * Neko citu notikumā nemaina (laiku, aprakstu un esošos viesus Vanesa uztur pati).
  * "missing" — notikuma Google kalendārā vēl nav; "failed" — savienojums nestrādā.
  */
@@ -182,7 +185,7 @@ export async function addGoogleGuests(db: AdminContext["db"], bookingId: string,
     const have = new Set(attendees.map((a) => (a.email ?? "").toLowerCase()));
     const added = [...new Set(emails.map((e) => e.toLowerCase()))].filter((e) => e && e !== own && !have.has(e));
     if (!added.length) return "added";
-    const res = await fetch(`${url}?sendUpdates=all`, {
+    const res = await fetch(`${url}?sendUpdates=none`, {
       method: "PATCH",
       headers,
       body: JSON.stringify({ attendees: [...attendees, ...added.map((email) => ({ email }))] }),
