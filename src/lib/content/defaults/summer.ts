@@ -23,11 +23,14 @@ export const PLAY = {
   text: "Uzvedums bērniem, ko veidojam pēc jūsu pasākuma tematikas.",
   image: "/media/smaidu-darbnica/smaidu-darbnica-01.webp",
 };
-/** Sākumlapas kartīte "Izrādes" (visu gadu) */
-export const SHOWS_DOOR_TEXT = "Ziemā — izrādes uz skatuves, vasarā — rotaļuzvedumi pēc jūsu pasākuma tematikas.";
+/** Sākumlapas kartīte "Izrādes" vasaras sezonā (ziemā — parastā kartīte no iestatījumiem) */
+export const PLAY_DOOR = { tag: "Rotaļuzvedumi", title: "Rotaļuzvedumi bērniem", text: PLAY.text, image: PLAY.image, href: "/izrades#rotaluzvedumi" };
 /** Lapas "Uzņēmumiem" ievads vasaras sezonā */
 export const SUMMER_BUSINESS_TEXT =
   "Lielformāta spēles, radošās darbnīcas, mazuļu zona, sejas apgleznošana, putu ballīte, sporta spēles un rotaļuzvedumi — kā arī pasākuma vadīšana un organizēšana.";
+
+/** Sākumlapas galvenes video vasarā: YouTube video ID un posms sekundēs (0:46–0:55), kas atkārtojas bez skaņas */
+export const SUMMER_HERO_VIDEO = { id: "3v7L6LN5-EI", start: 46, end: 55 };
 
 /** Ko piedāvājam vasarā (kartītes) */
 export const SUMMER_OFFERS: SummerOffer[] = [
@@ -85,7 +88,7 @@ export const SUMMER_PROGRAMS: { title: string; text: string; items: string[] }[]
     items: ["Sporta spēles un stafetes", "Lielformāta spēles", "Tiesneši un punktu skaitīšana", "Uzvarētāju apbalvošana"],
   },
   {
-    title: "Klientu diena vai pilsētas svētki",
+    title: "Pilsētas svētki",
     text: "Apmeklētājiem dažādos vecumos.",
     items: ["Scenārijs un pasākuma vadītājs", "Rotaļuzvedums bērniem", "Lielformāta spēles", "Radošās darbnīcas"],
   },

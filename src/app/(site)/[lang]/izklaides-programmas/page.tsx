@@ -27,7 +27,7 @@ export default async function ProgramsPage({ params }: { params: Promise<{ lang:
   setLocale(asLocale((await params).lang));
   const [allPrograms, settings] = await Promise.all([getServices("private"), getSettings()]);
   const programs = allPrograms.filter((p) => !isHiddenProgram(p.slug));
-  // Sezonas piedāvājums — augšā atsevišķi (secība kā SEASONAL_PROGRAMS), pārējās programmas — zemāk
+  // Sezonas piedāvājums izglītības iestādēm — saraksta apakšā (secība kā SEASONAL_PROGRAMS), ballīšu programmas — augšā
   const seasonal = SEASONAL_PROGRAMS.map((slug) => programs.find((p) => p.slug === slug)).filter((p): p is (typeof programs)[number] => Boolean(p));
   const rest = programs.filter((p) => !SEASONAL_PROGRAMS.includes(p.slug));
   const { programs: page } = settings;
@@ -53,8 +53,14 @@ export default async function ProgramsPage({ params }: { params: Promise<{ lang:
 
       <Section id="programmas" className="scroll-mt-20">
         <Container>
+          <StageHeading eyebrow={t("{n} programmas", { n: rest.length })} title={t("Izklaides programmas")} highlight={t("ballītēm")} />
+          <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {rest.map((p, i) => (
+              <ProgramCard key={p.slug} program={p} index={i} />
+            ))}
+          </div>
           {seasonal.length > 0 && (
-            <div className="mb-16 md:mb-20">
+            <div className="mt-20 md:mt-28">
               <StageHeading eyebrow={t("Sezonas piedāvājums")} title={t("Izklaides programmas")} highlight={t("izglītības iestādēm")} />
               <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
                 {seasonal.map((p, i) => (
@@ -63,12 +69,6 @@ export default async function ProgramsPage({ params }: { params: Promise<{ lang:
               </div>
             </div>
           )}
-          <StageHeading eyebrow={t("{n} programmas", { n: rest.length })} title={t("Izklaides programmas")} highlight={t("ballītēm")} />
-          <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {rest.map((p, i) => (
-              <ProgramCard key={p.slug} program={p} index={i} />
-            ))}
-          </div>
         </Container>
       </Section>
 

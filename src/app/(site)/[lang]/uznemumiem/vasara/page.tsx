@@ -19,7 +19,7 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
   return pageMetadata({
     path: SUMMER_PAGE,
     // Latviski — vārdi, ko uzņēmumi meklē Google
-    title: getLocale() === "lv" ? "Vasaras pasākumi uzņēmumiem — sporta spēles un ģimenes dienas" : t("Vasaras pasākumi uzņēmumiem"),
+    title: getLocale() === "lv" ? "Vasaras pasākumi uzņēmumiem visā Latvijā" : t("Vasaras pasākumi uzņēmumiem"),
     description: home.summerText,
     image: home.summerPhoto,
   });

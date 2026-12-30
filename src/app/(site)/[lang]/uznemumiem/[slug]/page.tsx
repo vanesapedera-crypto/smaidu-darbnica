@@ -21,7 +21,7 @@ export async function generateStaticParams() {
  */
 const SEO_LV: Record<string, { title: string; description: string }> = {
   "lielformata-speles": {
-    title: "Lielformāta spēles pasākumiem un komandu sacensībām",
+    title: "Lielformāta spēļu noma pasākumiem visā Latvijā",
     description: "Lielformāta spēļu noma ar vadītāju uzņēmumu pasākumiem, komandas saliedēšanai, pilsētas svētkiem un sporta dienām visā Latvijā. Uzstādām, vadām un skaitām punktus.",
   },
   "mazulu-zona": {
@@ -33,19 +33,19 @@ const SEO_LV: Record<string, { title: string; description: string }> = {
     description: "Radošās darbnīcas uzņēmumu pasākumiem, pilsētas svētkiem, skolām un bērnudārziem — Ziemassvētku rotājumi, piparkūku krāsošana, rotaslietas, slaims. Pieprasiet piedāvājumu.",
   },
   "pasakumu-organizesana": {
-    title: "Pasākumu organizēšana un vadīšana uzņēmumiem",
-    description: "Uzņēmumu pasākumu, pilsētas svētku un ģimenes dienu organizēšana no idejas līdz noslēgumam — scenārijs, vadītājs, programma un izklaides. Pasākumu aģentūra Tukumā, visā Latvijā.",
+    title: "Pasākumu organizēšana uzņēmumiem un pašvaldībām",
+    description: "Uzņēmumu pasākumu, pilsētas svētku un ģimenes dienu organizēšana no idejas līdz noslēgumam — scenārijs, vadītājs, programma un izklaides. Strādājam visā Latvijā.",
   },
   "sejas-apgleznosana": {
     title: "Sejas apgleznošana pasākumiem un svētkiem",
     description: "Sejas apgleznošana un glitera tetovējumi uzņēmumu pasākumiem, pilsētas svētkiem un festivāliem. Drošas kosmētiskās krāsas, vairāki mākslinieki lieliem pasākumiem.",
   },
   "putu-ballite": {
-    title: "Putu ballīte pasākumiem un pilsētas svētkiem",
+    title: "Putu ballītes noma pasākumiem visā Latvijā",
     description: "Putu ballītes noma uzņēmumu pasākumiem, pilsētas svētkiem un ģimenes dienām — aktīva ballīte putās ar mūziku un vadītāju visā Latvijā.",
   },
   "sporta-speles": {
-    title: "Sporta diena un komandas saliedēšana uzņēmumiem",
+    title: "Sporta spēles uzņēmumiem visā Latvijā",
     description: "Sporta dienas, stafetes un komandas saliedēšanas spēles uzņēmumiem, skolām un pašvaldībām — ar tiesnešiem, inventāru, lielformāta spēlēm un apbalvošanu.",
   },
 };

@@ -386,3 +386,34 @@
     background: linear-gradient(to bottom, rgb(26 24 22 / 0) calc(min(74vw, 36rem) * 0.7), #1a1816 calc(min(74vw, 36rem) - 32px));
   }
 }
+
+/* Galvenes fona video (HeroVideo): aizpilda bildes vietu; nedaudz palielināts, lai nav redzamas YouTube malas */
+.hero-video {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  container-type: size;
+}
+/* Jaunais atskaņotājs parādās virs vecā; vecais pazūd tikai pēc tam */
+.hero-video-slot {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0s 0.6s;
+}
+.hero-video-slot[data-on] {
+  z-index: 1;
+  opacity: 1;
+  transition: opacity 0.6s ease;
+}
+.hero-video iframe {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100cqw, 177.78cqh);
+  height: max(100cqh, 56.25cqw);
+  max-width: none;
+  transform: translate(-50%, -50%) scale(1.12);
+  border: 0;
+}

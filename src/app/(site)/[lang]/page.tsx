@@ -1,12 +1,14 @@
-import { getT, setLocale } from "@/lib/i18n/server";
+import { getLocale, getT, setLocale } from "@/lib/i18n/server";
 import { asLocale } from "@/lib/i18n/config";
+import { HomePlanning } from "@/components/site/EventPlanning";
+import HeroVideo from "@/components/site/HeroVideo";
 import Photo from "@/components/site/Photo";
 import { SummerBanner } from "@/components/site/SummerFeature";
 import { XmasBanner } from "@/components/site/XmasFeature";
 import { DoorCard, LineTitle } from "@/components/site/motion";
 import { heroLayoutClass } from "@/components/site/stage";
 import { ButtonLink, Container } from "@/components/site/ui";
-import { SHOWS_DOOR_TEXT } from "@/lib/content/defaults/summer";
+import { PLAY_DOOR, SUMMER_HERO_VIDEO } from "@/lib/content/defaults/summer";
 import { getSettings } from "@/lib/content/queries";
 import { pageMetadata } from "@/lib/seo";
 
@@ -14,7 +16,15 @@ export const revalidate = 3600;
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
   setLocale(asLocale((await params).lang));
-  return pageMetadata({ path: "/" });
+  return pageMetadata({
+    path: "/",
+    // Latviski — galvenā frāze, pēc kuras gribam būt atrodami. Šeit, nevis iestatījumos, lai datubāzes vecais teksts to nepārraksta.
+    title: getLocale() === "lv" ? "Pasākumu organizēšana visā Latvijā" : undefined,
+    description:
+      getLocale() === "lv"
+        ? "Organizējam un vadām pasākumus visā Latvijā: uzņēmumu svētki, sporta spēles, lielformāta spēles, radošās darbnīcas un pilsētas svētki."
+        : undefined,
+  });
 }
 
 /**
@@ -32,6 +42,11 @@ export default async function HomePage({ params }: { params: Promise<{ lang: str
   const seasonal = home.summerEnabled ? home.summerHero : "";
   const photo = seasonal ? { src: seasonal } : home.heroPoster ? { src: home.heroPoster } : home.heroPhotos[0];
 
+  // Vasarā izrāžu nav — kartītes "Izrādes" vietā ir "Rotaļuzvedumi"
+  const doors = home.doors.map((d) =>
+    home.summerEnabled && d.href === "/izrades" ? { ...PLAY_DOOR, tag: t(PLAY_DOOR.tag), title: t(PLAY_DOOR.title), text: t(PLAY_DOOR.text) } : d,
+  );
+
   return (
     <>
       {/* 1. Galvene: viena liela fotogrāfija pa visu platumu, teksts virs tās.
@@ -42,6 +57,8 @@ export default async function HomePage({ params }: { params: Promise<{ lang: str
           // Bilde iet tikai 30 px pāri malām — jo mazāk to palielina, jo asāka tā ir
           <div className="hero-photo parallax absolute inset-x-0 -z-20" style={{ top: -30, bottom: -30, ...({ "--speed": "60px" } as React.CSSProperties) }}>
             <Photo src={photo.src} alt="" fill preload sizes="100vw" quality={85} className="animate-hero-zoom object-cover" />
+            {/* Vasarā virs bildes — video; bilde redzama, kamēr video ielādējas */}
+            {home.summerEnabled && <HeroVideo {...SUMMER_HERO_VIDEO} />}
           </div>
         )}
         <div aria-hidden className="hero-shade absolute inset-0 -z-10 bg-linear-to-r from-ink/90 via-ink/55 to-ink/10" />
@@ -96,14 +113,16 @@ export default async function HomePage({ params }: { params: Promise<{ lang: str
             </h2>
           </div>
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {home.doors.map((d, i) => (
-              <DoorCard key={d.href} {...d} text={d.href === "/izrades" ? t(SHOWS_DOOR_TEXT) : d.text} index={i} />
+            {doors.map((d, i) => (
+              <DoorCard key={d.href} {...d} index={i} />
             ))}
           </div>
         </Container>
       </section>
 
       {home.summerEnabled ? <SummerBanner home={home} /> : <XmasBanner home={home} />}
+
+      <HomePlanning />
     </>
   );
 }

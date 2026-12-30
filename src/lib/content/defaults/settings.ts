@@ -162,7 +162,7 @@ export const defaultSettings: SiteSettings = {
       {
         tag: "Izrādes",
         title: "Izrādes visai ģimenei",
-        text: "Ziemā — izrādes uz skatuves, vasarā — rotaļuzvedumi pēc jūsu pasākuma tematikas.",
+        text: "Interaktīvas Ziemassvētku izrādes uz skatuves.",
         image: "/media/izrades/izrade-09.webp",
         href: "/izrades",
       },
@@ -322,7 +322,7 @@ export const defaultSettings: SiteSettings = {
     siteName: "Smaidu Darbnīca",
     defaultTitle: "Smaidu Darbnīca — pasākumi uzņēmumiem un pašvaldībām",
     defaultDescription:
-      "Pasākumu aģentūra Tukumā: komandas saliedēšana, uzņēmumu pasākumi, pilsētu svētki, lielformāta spēles, burbuļu šovi un bērnu zonas visā Latvijā.",
+      "Pasākumu organizēšana visā Latvijā: uzņēmumu pasākumi, sporta spēles, pilsētu svētki, lielformāta spēles, burbuļu šovi un bērnu zonas.",
     ogImage: "/media/ziemassvetki-2025/ziemassvetki-2025-03.webp",
   },
 };

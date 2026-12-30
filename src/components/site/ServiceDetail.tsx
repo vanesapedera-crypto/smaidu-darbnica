@@ -5,6 +5,7 @@ import { toReel } from "@/lib/content/media";
 import { serviceSchema } from "@/lib/schema";
 import JsonLd from "./JsonLd";
 import CharactersGrid from "./CharactersGrid";
+import { PlanningDetails } from "./EventPlanning";
 import GamesGrid from "./GamesGrid";
 import Photo from "./Photo";
 import PhotoReel from "./PhotoReel";
@@ -287,6 +288,9 @@ export default function ServiceDetail({
       )}
 
       {hasMain && photoGrid}
+
+      {/* Pasākumu organizēšana — pasākumu veidi, piemēri Latvijā un praktiskā informācija */}
+      {isBusiness && service.slug === "pasakumu-organizesana" && <PlanningDetails />}
 
       {/* Lielformāta spēles — visu spēļu režģis */}
       {isBusiness && service.slug === "lielformata-speles" && <GamesGrid games={business.games} />}
