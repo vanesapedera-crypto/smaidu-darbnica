@@ -62,6 +62,7 @@ function YouTubeLoop({ id, start, end }: { id: string; start: number; end: numbe
 
     let stopped = false;
     let timer: ReturnType<typeof setInterval> | undefined;
+    let retry: (() => void) | undefined;
     const players: Player[] = [];
     const from = Math.max(0, start - PREROLL);
 
@@ -81,6 +82,7 @@ function YouTubeLoop({ id, start, end }: { id: string; start: number; end: numbe
         let shown = false; // vai tas jau ir redzams
         let preparing = false; // vai otrs jau sācis neredzami
         let launchedAt = 0;
+        const playingSince = [0, 0];
 
         const time = (i: number) => players[i]?.getCurrentTime?.() ?? 0;
         const show = (i: number) => slots.forEach((slot, n) => slot.toggleAttribute("data-on", n === i));
@@ -94,7 +96,8 @@ function YouTubeLoop({ id, start, end }: { id: string; start: number; end: numbe
           if (!ready[current]) return;
           const now = time(current);
           if (!shown) {
-            if (playing[current] && now >= start) {
+            // Parāda tikai, kad video tiešām iet jau 2 sekundes — citādi telefonā sākumā redzams melns laukums
+            if (playing[current] && now >= start && Date.now() - playingSince[current] > 2000) {
               shown = true;
               show(current);
             } else if (!playing[current] && Date.now() - launchedAt > 4000) {
@@ -138,6 +141,7 @@ function YouTubeLoop({ id, start, end }: { id: string; start: number; end: numbe
                 if (i === 0) launch(0);
               },
               onStateChange: ({ data }: { data: number }) => {
+                if (data === PLAYING && !playing[i]) playingSince[i] = Date.now();
                 playing[i] = data === PLAYING;
                 if (playing[i]) players[i].unloadModule?.("captions");
               },
@@ -145,6 +149,11 @@ function YouTubeLoop({ id, start, end }: { id: string; start: number; end: numbe
           });
         }
         create(0);
+        // Ja pārlūks neļauj video sākties pašam (piem. enerģijas taupīšana), mēģina vēlreiz pēc pirmā pieskāriena vai klikšķa
+        retry = () => {
+          if (ready[current] && !playing[current]) launch(current);
+        };
+        window.addEventListener("pointerdown", retry);
         timer = setInterval(tick, 100);
       })
       .catch(() => {});
@@ -152,6 +161,7 @@ function YouTubeLoop({ id, start, end }: { id: string; start: number; end: numbe
     return () => {
       stopped = true;
       clearInterval(timer);
+      if (retry) window.removeEventListener("pointerdown", retry);
       players.forEach((p) => p?.destroy());
       el.replaceChildren();
     };

@@ -29,9 +29,9 @@ export const PLAY_DOOR = { tag: "Rotaļuzvedumi", title: "Rotaļuzvedumi bērnie
 export const SUMMER_BUSINESS_TEXT =
   "Lielformāta spēles, radošās darbnīcas, mazuļu zona, sejas apgleznošana, putu ballīte, sporta spēles un rotaļuzvedumi — kā arī pasākuma vadīšana un organizēšana.";
 
-/** Sākumlapas galvenes video vasarā: YouTube video ID un posms sekundēs (0:12–1:32; sākumā video ir melns, beigās — sponsoru logo), kas atkārtojas bez skaņas */
+/** Sākumlapas galvenes video vasarā: YouTube video ID un posms sekundēs (0:14–1:32; sākumā video ir melns, beigās — sponsoru logo), kas atkārtojas bez skaņas */
 /** `file` — savs video fails, piem. "/media/video/vasara.mp4" ; kamēr tukšs, rāda YouTube posmu */
-export const SUMMER_HERO_VIDEO = { file: "", poster: "", id: "HFTc7zIuO0E", start: 12, end: 92 };
+export const SUMMER_HERO_VIDEO = { file: "", poster: "", id: "HFTc7zIuO0E", start: 14, end: 92 };
 
 /** Ko piedāvājam vasarā (kartītes) */
 export const SUMMER_OFFERS: SummerOffer[] = [
