@@ -1,5 +1,6 @@
 import { getLocale, getT, setLocale } from "@/lib/i18n/server";
 import { asLocale } from "@/lib/i18n/config";
+import { longestWord } from "@/components/site/FitTitle";
 import ServiceCard from "@/components/site/ServiceCard";
 import { CtaBand, Partners } from "@/components/site/sections";
 import { PLAY_PAGE, SummerFeature } from "@/components/site/SummerFeature";
@@ -64,7 +65,7 @@ export default async function BusinessPage({ params }: { params: Promise<{ lang:
           <StageHeading eyebrow={t("{n} piedāvājumi", { n: services.length })} title={t("Ko varam")} highlight={t("piedāvāt")} className="mb-12" />
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {cards.map((c, i) => (
-              <ServiceCard key={c.service.slug} service={c.service} href={c.href} index={i} />
+              <ServiceCard key={c.service.slug} service={c.service} href={c.href} index={i} fit={longestWord(cards.map((x) => x.service.title))} />
             ))}
           </div>
         </Container>

@@ -11,10 +11,13 @@ export default function ServiceCard({
   service,
   href,
   index = 0,
+  fit,
 }: {
   service: Service;
   href: string;
   index?: number;
+  /** Garākais vārds visās blakus kartītēs (sk. FitTitle) */
+  fit?: number;
 }) {
   // Izklaides programmām rāda sākuma cenu; uzņēmumu pakalpojumiem cena ir pēc pieprasījuma
   const price = service.audience === "private" ? fromPrice(service.pricing) : null;
@@ -44,7 +47,7 @@ export default function ServiceCard({
           <ArrowUpRight className="size-5" aria-hidden />
         </span>
 
-        <FitTitle>{service.title}</FitTitle>
+        <FitTitle fit={fit}>{service.title}</FitTitle>
         <p className="mt-3 line-clamp-3 leading-7 text-white/80">{service.excerpt}</p>
         {price !== null && (
           <p className="mt-4 inline-flex w-fit rounded-full bg-brand px-3.5 py-1.5 text-sm font-extrabold text-ink">

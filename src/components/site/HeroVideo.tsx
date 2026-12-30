@@ -52,7 +52,7 @@ const FADE = 0.6;
  * Kamēr video nav gatavs (vai YouTube nav pieejams), redzama galvenes fotogrāfija zem tā.
  * Neielādē, ja apmeklētājs ierīcē izvēlējies mazāk kustību vai datu taupīšanu.
  */
-export default function HeroVideo({ id, start, end }: { id: string; start: number; end: number }) {
+function YouTubeLoop({ id, start, end }: { id: string; start: number; end: number }) {
   const host = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -80,10 +80,12 @@ export default function HeroVideo({ id, start, end }: { id: string; start: numbe
         let current = 0; // kurš rāda (vai rādīs) posmu
         let shown = false; // vai tas jau ir redzams
         let preparing = false; // vai otrs jau sācis neredzami
+        let launchedAt = 0;
 
         const time = (i: number) => players[i]?.getCurrentTime?.() ?? 0;
-        const show = (i: number | null) => slots.forEach((slot, n) => slot.toggleAttribute("data-on", n === i));
+        const show = (i: number) => slots.forEach((slot, n) => slot.toggleAttribute("data-on", n === i));
         const launch = (i: number) => {
+          launchedAt = Date.now();
           players[i].seekTo(from, true);
           players[i].playVideo();
         };
@@ -95,10 +97,14 @@ export default function HeroVideo({ id, start, end }: { id: string; start: numbe
             if (playing[current] && now >= start) {
               shown = true;
               show(current);
+            } else if (!playing[current] && Date.now() - launchedAt > 4000) {
+              launch(current); // neizdevās sākt — mēģina vēlreiz
             }
             return;
           }
           const next = 1 - current;
+          // Otru atskaņotāju ielādē tikai īsi pirms posma beigām — lai lapa (īpaši telefonā) ielādējas ātrāk
+          if (!players[next] && now >= end - 20) create(next);
           if (!preparing && ready[next] && now >= end - FADE - (start - from)) {
             preparing = true;
             launch(next);
@@ -110,24 +116,18 @@ export default function HeroVideo({ id, start, end }: { id: string; start: numbe
             preparing = false;
             show(current);
             setTimeout(() => !stopped && old !== current && players[old].pauseVideo(), FADE * 1000 + 100);
-          } else if (now >= end) {
-            // Otrs vēl nav gatavs (lēns internets) — līdz tam redzama fotogrāfija
-            show(null);
-            shown = false;
-            players[current].pauseVideo();
-            if (ready[next]) {
-              if (!preparing) launch(next);
-              current = next;
-            } else launch(current);
-            preparing = false;
+          } else if (ready[next] && Date.now() - launchedAt > 8000) {
+            // Otrs vēl nav gatavs (lēns internets): pašreizējais turpina rādīt video tālāk, nevis pārslēdzas uz bildi
+            preparing = true;
+            launch(next);
           }
         };
 
-        slots.forEach((slot, i) => {
-          players[i] = new YT.Player(slot.firstElementChild as HTMLElement, {
+        function create(i: number) {
+          players[i] = new YT.Player(slots[i].firstElementChild as HTMLElement, {
             videoId: id,
             host: "https://www.youtube-nocookie.com",
-            playerVars: { mute: 1, controls: 0, start: from, playsinline: 1, rel: 0, disablekb: 1, fs: 0, iv_load_policy: 3, origin: window.location.origin },
+            playerVars: { autoplay: i === 0 ? 1 : 0, mute: 1, controls: 0, start: from, playsinline: 1, rel: 0, disablekb: 1, fs: 0, iv_load_policy: 3, origin: window.location.origin },
             events: {
               onReady: () => {
                 ready[i] = true;
@@ -143,7 +143,8 @@ export default function HeroVideo({ id, start, end }: { id: string; start: numbe
               },
             },
           });
-        });
+        }
+        create(0);
         timer = setInterval(tick, 100);
       })
       .catch(() => {});
@@ -151,10 +152,43 @@ export default function HeroVideo({ id, start, end }: { id: string; start: numbe
     return () => {
       stopped = true;
       clearInterval(timer);
-      players.forEach((p) => p.destroy());
+      players.forEach((p) => p?.destroy());
       el.replaceChildren();
     };
   }, [id, start, end]);
 
   return <div ref={host} aria-hidden className="hero-video" />;
+}
+
+/**
+ * Galvenes fona video. Ja ir savs fails (`file`), rāda to — tas strādā visās ierīcēs, arī telefonā, un atkārtojas bez pārrāvuma.
+ * Bez faila — YouTube posms.
+ */
+export default function HeroVideo({ file, poster, ...youtube }: { file?: string; poster?: string; id: string; start: number; end: number }) {
+  return file ? <FileLoop file={file} poster={poster} /> : <YouTubeLoop {...youtube} />;
+}
+
+function FileLoop({ file, poster }: { file: string; poster?: string }) {
+  const ref = useRef<HTMLVideoElement>(null);
+
+  useEffect(() => {
+    const video = ref.current;
+    if (!video) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      video.pause();
+      return;
+    }
+    // Ja pārlūks neļauj sākt pašam (piem. enerģijas taupīšana telefonā), sāk pēc pirmā pieskāriena
+    video.muted = true;
+    const play = () => void video.play().catch(() => {});
+    play();
+    window.addEventListener("touchstart", play, { once: true, passive: true });
+    return () => window.removeEventListener("touchstart", play);
+  }, [file]);
+
+  return (
+    <div aria-hidden className="hero-video">
+      <video ref={ref} src={file} poster={poster} autoPlay muted loop playsInline preload="auto" disablePictureInPicture tabIndex={-1} className="size-full object-cover" />
+    </div>
+  );
 }

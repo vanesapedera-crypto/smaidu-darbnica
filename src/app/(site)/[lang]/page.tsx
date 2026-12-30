@@ -1,5 +1,6 @@
 import { getLocale, getT, setLocale } from "@/lib/i18n/server";
 import { asLocale } from "@/lib/i18n/config";
+import { longestWord } from "@/components/site/FitTitle";
 import { HomePlanning } from "@/components/site/EventPlanning";
 import HeroVideo from "@/components/site/HeroVideo";
 import Photo from "@/components/site/Photo";
@@ -108,7 +109,8 @@ export default async function HomePage({ params }: { params: Promise<{ lang: str
 
       {/* 2. Sadaļas — 3D kartītes */}
       <section aria-labelledby="sadalas" className="py-16 md:py-24">
-        <Container>
+        {/* Platāks par pārējām sadaļām (lielā ekrānā), lai kartītes ir lielākas */}
+        <Container className="max-w-[96rem]">
           <div data-reveal className="mb-12 md:mb-16">
             <p className="mb-4 text-sm font-extrabold tracking-[0.14em] text-ink-soft uppercase">{t("Sadaļas")}</p>
             <h2 id="sadalas" className="display text-4xl sm:text-5xl md:text-6xl">
@@ -117,7 +119,7 @@ export default async function HomePage({ params }: { params: Promise<{ lang: str
           </div>
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {doors.map((d, i) => (
-              <DoorCard key={d.href} {...d} index={i} />
+              <DoorCard key={d.href} {...d} index={i} fit={longestWord(doors.map((x) => x.title))} />
             ))}
           </div>
         </Container>

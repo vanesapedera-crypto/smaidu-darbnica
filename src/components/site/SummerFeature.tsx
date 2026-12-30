@@ -4,7 +4,7 @@ import { PLAY, SUMMER_OFFERS, SUMMER_PROGRAMS } from "@/lib/content/defaults/sum
 import type { HomeSettings, Service } from "@/lib/content/types";
 import { getT } from "@/lib/i18n/server";
 import { businessHref } from "@/lib/utils";
-import FitTitle from "./FitTitle";
+import FitTitle, { longestWord } from "./FitTitle";
 import Photo from "./Photo";
 import { ServiceIcon } from "./icons";
 import { Smile, StageHeading } from "./stage";
@@ -93,6 +93,7 @@ export function SummerOffers({ services }: { services: Service[] }) {
     const s = services.find((x) => x.slug === o.slug);
     return s ? [{ ...o, title: s.title, icon: s.icon, href: businessHref(s.slug) }] : [];
   });
+  const fit = longestWord(cards.map((c) => c.title));
   return (
     <Section id="piedavajumi" tone="surface" className="scroll-mt-20">
       <Container>
@@ -115,7 +116,7 @@ export function SummerOffers({ services }: { services: Service[] }) {
                   <ServiceIcon name={c.icon} className="size-5" />
                 </span>
                 <ArrowUpRight className="absolute top-8 right-6 size-6 opacity-0 transition-opacity group-hover:opacity-100" aria-hidden />
-                <FitTitle max="1.25rem">{c.title}</FitTitle>
+                <FitTitle max="1.4rem" fit={fit}>{c.title}</FitTitle>
                 <p className="mt-3 leading-7 text-white/85">{t(c.text)}</p>
               </Link>
             </li>

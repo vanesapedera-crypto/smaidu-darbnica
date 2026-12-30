@@ -1,6 +1,6 @@
 import Link from "@/components/site/Link";
 import type { HomeSettings, Service } from "@/lib/content/types";
-import FitTitle from "./FitTitle";
+import FitTitle, { longestWord } from "./FitTitle";
 import Photo from "./Photo";
 import { ServiceIcon } from "./icons";
 import { ButtonLink, Container } from "./ui";
@@ -131,7 +131,7 @@ function Cards({ home, services }: { home: HomeSettings; services: Service[] }) 
           <span className="absolute top-6 left-6 grid size-12 place-items-center rounded-full bg-brand text-ink shadow-lg sm:top-7 sm:left-7">
             <ServiceIcon name={c.icon} className="size-5" />
           </span>
-          <FitTitle>{c.title}</FitTitle>
+          <FitTitle fit={longestWord(cards.map((x) => x.title))}>{c.title}</FitTitle>
           <p className="mt-3 line-clamp-3 leading-7 text-white/80">{c.text}</p>
         </li>
       ))}

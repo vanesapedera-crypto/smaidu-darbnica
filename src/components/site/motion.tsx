@@ -42,6 +42,7 @@ export function DoorCard({
   image,
   index = 0,
   className,
+  fit,
 }: {
   href: string;
   tag: string;
@@ -50,6 +51,8 @@ export function DoorCard({
   image: string;
   index?: number;
   className?: string;
+  /** Garākais vārds visās blakus kartītēs (sk. FitTitle) */
+  fit?: number;
 }) {
   const t = getT();
   return (
@@ -71,7 +74,7 @@ export function DoorCard({
           {tag}
         </span>
         <div className="absolute inset-x-0 bottom-0 p-6 [transform:translateZ(40px)]">
-          <FitTitle max="1.7rem">{title}</FitTitle>
+          <FitTitle max="1.9rem" fit={fit}>{title}</FitTitle>
           <p className="mt-2 text-sm leading-6 text-white/80">{text}</p>
           <span className="mt-4 inline-flex items-center gap-3 text-xs font-extrabold tracking-wide uppercase">
             {t("Uzzināt vairāk")}
