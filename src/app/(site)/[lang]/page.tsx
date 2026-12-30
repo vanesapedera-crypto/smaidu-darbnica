@@ -1,6 +1,7 @@
 import { getT, setLocale } from "@/lib/i18n/server";
 import { asLocale } from "@/lib/i18n/config";
 import Photo from "@/components/site/Photo";
+import { SummerBanner } from "@/components/site/SummerFeature";
 import { XmasBanner } from "@/components/site/XmasFeature";
 import { DoorCard, LineTitle } from "@/components/site/motion";
 import { heroLayoutClass } from "@/components/site/stage";
@@ -26,7 +27,9 @@ export default async function HomePage({ params }: { params: Promise<{ lang: str
   setLocale(asLocale((await params).lang));
   const { home } = await getSettings();
   // Viena galvenes fotogrāfija (panelī: Sākumlapa → "Galvenes fotogrāfija")
-  const photo = home.heroPoster ? { src: home.heroPoster } : home.heroPhotos[0];
+  // Vasaras sezonā — vasaras bilde
+  const seasonal = home.summerEnabled ? home.summerHero : "";
+  const photo = seasonal ? { src: seasonal } : home.heroPoster ? { src: home.heroPoster } : home.heroPhotos[0];
 
   return (
     <>
@@ -46,7 +49,9 @@ export default async function HomePage({ params }: { params: Promise<{ lang: str
         <Container className="pt-12 pb-16 md:pb-24">
           <div className="max-w-3xl">
             <p className="fade-up mb-5 text-sm font-extrabold tracking-[0.14em] text-brand uppercase [--d:50ms]">
-              {home.xmasEnabled ? `${home.xmasEyebrow} · ${t("rezervācijas atvērtas")}` : home.heroEyebrow}
+              {home.summerEnabled || home.xmasEnabled
+                ? `${home.summerEnabled ? home.summerEyebrow : home.xmasEyebrow} · ${t("rezervācijas atvērtas")}`
+                : home.heroEyebrow}
             </p>
             <LineTitle
               className="text-[2.6rem] sm:text-6xl lg:text-7xl xl:text-[5.6rem]"
@@ -97,7 +102,7 @@ export default async function HomePage({ params }: { params: Promise<{ lang: str
         </Container>
       </section>
 
-      <XmasBanner home={home} />
+      {home.summerEnabled ? <SummerBanner home={home} /> : <XmasBanner home={home} />}
     </>
   );
 }

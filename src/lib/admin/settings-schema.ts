@@ -30,6 +30,15 @@ export const settingsSchemas: Record<SettingsKey, { title: string; description: 
         help: "Katrā rindā viena kartīte: Birka | Virsraksts | Teksts | Attēla adrese | Saite. Piem.: Izrādes | Izrādes visai ģimenei | Interaktīvas izrādes uz skatuves. | /media/izrades/izrade-09.webp | /izrades",
       },
 
+      { name: "h-summer", label: "Vasaras bloks", type: "heading", help: "Reklāma sākumlapā un bloks lapā “Uzņēmumiem”. Kamēr ieslēgts, Ziemassvētku reklāmu nerāda." },
+      { name: "summerEnabled", label: "Rādīt vasaras reklāmu (sākumlapā un lapā “Uzņēmumiem”)", type: "checkbox" },
+      { name: "summerEyebrow", label: "Etiķete", type: "text", help: "Piem. Vasara 2027" },
+      { name: "summerTitle", label: "Virsraksts sākumlapā", type: "text" },
+      { name: "summerShort", label: "Teksts sākumlapā", type: "textarea", rows: 2, wide: true },
+      { name: "summerText", label: "Teksts lapās “Uzņēmumiem” un “Vasaras pasākumi”", type: "textarea", rows: 3, wide: true },
+      { name: "summerPhoto", label: "Fotogrāfija", type: "image", wide: true },
+      { name: "summerHero", label: "Sākumlapas galvenes fotogrāfija vasarā", type: "image", wide: true, help: "Ja tukšs — rāda parasto galvenes fotogrāfiju." },
+
       { name: "h-xmas", label: "Ziemassvētku bloks", type: "heading", help: "Reklāma sākumlapā un bloks lapā “Uzņēmumiem”." },
       { name: "xmasEnabled", label: "Rādīt Ziemassvētku reklāmu (sākumlapā un lapā “Uzņēmumiem”)", type: "checkbox" },
       { name: "xmasEyebrow", label: "Etiķete", type: "text", help: "Piem. Ziemassvētki 2026" },

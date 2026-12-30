@@ -19,6 +19,7 @@ const lv = {
   closeMenu: "Aizvērt izvēlni",
   businessServices: "Pakalpojumi uzņēmumiem",
   xmasForBusiness: "Ziemassvētki uzņēmumiem",
+  summerForBusiness: "Vasara uzņēmumiem",
   language: "Valoda",
   footer: {
     business: "Uzņēmumiem",
@@ -53,6 +54,7 @@ const en: Dict = {
   closeMenu: "Close menu",
   businessServices: "Services for businesses",
   xmasForBusiness: "Christmas for businesses",
+  summerForBusiness: "Summer for businesses",
   language: "Language",
   footer: {
     business: "For businesses",

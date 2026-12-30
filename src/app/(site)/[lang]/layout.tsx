@@ -22,19 +22,23 @@ export default async function SiteLayout({ children, params }: { children: React
   setLocale(locale);
   const [settings, services] = await Promise.all([getSettings(), getServices("business")]);
 
+  // Abas sezonas lapas izvēlnē un kājenē ir visu gadu; pirmā — tā, kuras reklāma šobrīd ieslēgta
+  const summer = { slug: "vasara", title: dict(locale).summerForBusiness, icon: "Sun" };
+  const xmas = { slug: "ziemassvetki", title: dict(locale).xmasForBusiness, icon: "TreePine" };
+  const seasons = settings.home.summerEnabled ? [summer, xmas] : [xmas, summer];
+
   return (
     <LocaleProvider locale={locale} messages={UI_MESSAGES[locale]}>
       <div lang={locale} className="contents">
       <Navbar
         services={[
-          // Sezonā (kamēr ieslēgta Ziemassvētku reklāma) izvēlnē pirmā ir lapa "Ziemassvētki uzņēmumiem"
-          ...(settings.home.xmasEnabled ? [{ slug: "ziemassvetki", title: dict(locale).xmasForBusiness, icon: "TreePine" }] : []),
+          ...seasons,
           ...services.map(({ slug, title, icon }) => ({ slug, title, icon })),
         ]}
         phone={settings.contact.phoneBusiness}
       />
       <main id="saturs">{children}</main>
-      <Footer contact={settings.contact} services={services} />
+      <Footer contact={settings.contact} services={[...seasons, ...services]} />
       <RevealObserver />
       <JsonLd data={organizationSchema(settings)} />
       </div>

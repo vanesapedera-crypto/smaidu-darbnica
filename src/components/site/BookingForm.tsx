@@ -72,7 +72,10 @@ const initial = {
   email: "",
   program: "",
   childrenCount: "",
+  /** Gaviļnieka vecums; iestāžu un grupu formās — bērnu vecums */
   childAge: "",
+  /** Ballītēm — visu bērnu vecums (serveris to pieraksta ziņojuma rindā "Bērnu vecums: …") */
+  childrenAge: "",
   eventDate: "",
   eventTime: "",
   location: LOCATIONS.studio as string,
@@ -109,7 +112,7 @@ export default function BookingForm({
   prices: BookingPrices;
   defaultProgram?: string;
   /** Iestādes forma: lauku nosaukumi (piem. "Bērnudārza nosaukums", "Bērnudārza adrese") */
-  institution?: { nameLabel: string; addressLabel: string; plusVat?: boolean; ticketLabel?: string; ageLabel?: string };
+  institution?: { nameLabel: string; addressLabel: string; plusVat?: boolean; ticketLabel?: string };
   /** Svarīgs brīdinājums zem datuma un laika (piem. par kavēšanos); rindkopas atdala tukša rinda */
   notice?: string;
   /** Noteikta norises vieta (nosaukums tiek saglabāts kā pieteikuma norises vieta) */
@@ -329,7 +332,9 @@ export default function BookingForm({
     if (form.eventDate && dayFull(form.eventDate)) missing.eventDate = DAY_FULL_TEXT;
     if ((headcount || institution) && !form.childrenCount) missing.childrenCount = "Norādiet bērnu skaitu.";
     if (headcount && !institution && !form.childAge.trim()) missing.childAge = "Norādiet gaviļnieka vecumu.";
-    if (institution?.ageLabel && !form.childAge.trim()) missing.childAge = "Norādiet bērnu vecumu.";
+    // Bērnu vecums ir obligāts visām izklaides programmām
+    if (institution && !form.childAge.trim()) missing.childAge = "Norādiet bērnu vecumu.";
+    if (program && !institution && !form.childrenAge.trim()) missing.childrenAge = "Norādiet bērnu vecumu.";
     // Cenai jābūt zināmai — rezervāciju ar cenu "pēc vienošanās" nepieņem
     if (program && program.pricing.length > 0 && programPrice === null && !missing.childrenCount && form.childrenCount) {
       missing[headcount || institution ? "childrenCount" : "program"] = PRICE_UNKNOWN_TEXT;
@@ -1049,17 +1054,21 @@ export default function BookingForm({
               label={t("Bērnu skaits")}
               required={headcount || Boolean(institution)}
               error={errors.childrenCount}
-              className={institution && !institution.ageLabel ? "sm:col-span-2" : undefined}
             >
               <input {...fieldProps("childrenCount")} type="number" inputMode="numeric" min={1} />
             </Field>
-            {institution?.ageLabel && (
-              <Field id="childAge" label={t(institution.ageLabel)} required error={errors.childAge}>
+            {institution && (
+              <Field id="childAge" label={t("Bērnu vecums")} required error={errors.childAge}>
                 <input {...fieldProps("childAge")} placeholder={t("Piem. 7 gadi / 1. klase")} />
               </Field>
             )}
+            {!institution && program && (
+              <Field id="childrenAge" label={t("Bērnu vecums")} required error={errors.childrenAge}>
+                <input {...fieldProps("childrenAge")} maxLength={40} placeholder={t("Piem. 5–8 gadi")} />
+              </Field>
+            )}
             {!institution && (
-              <Field id="childAge" label={t("Gaviļnieka vecums")} required={headcount} error={errors.childAge}>
+              <Field id="childAge" label={t("Gaviļnieka vecums")} required={headcount} error={errors.childAge} className={program ? "sm:col-span-2" : undefined}>
                 <input {...fieldProps("childAge")} />
               </Field>
             )}

@@ -43,7 +43,8 @@ export default async function XmasBusinessPage({ params }: { params: Promise<{ l
   return (
     <>
       <StageHero
-        eyebrow={home.xmasEyebrow}
+        // Vasarā — bez gada skaitļa, lai etiķete nenoveco
+        eyebrow={home.summerEnabled ? t("Ziemas piedāvājums") : home.xmasEyebrow}
         title={t("Ziemassvētki")}
         highlight={t("uzņēmumiem")}
         text={business.winterText}

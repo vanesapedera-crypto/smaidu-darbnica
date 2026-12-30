@@ -2,7 +2,8 @@ import { getLocale, getT, setLocale } from "@/lib/i18n/server";
 import { asLocale } from "@/lib/i18n/config";
 import ServiceCard from "@/components/site/ServiceCard";
 import { CtaBand, Partners } from "@/components/site/sections";
-import { XmasFeature } from "@/components/site/XmasFeature";
+import { SummerFeature } from "@/components/site/SummerFeature";
+import { XmasFeature, XmasStrip } from "@/components/site/XmasFeature";
 import { StageHeading, StageHero } from "@/components/site/stage";
 import { ButtonLink, Container, Section } from "@/components/site/ui";
 import { getClients, getServices, getSettings } from "@/lib/content/queries";
@@ -62,8 +63,14 @@ export default async function BusinessPage({ params }: { params: Promise<{ lang:
         </Container>
       </Section>
 
-      {/* Ziemassvētki — atsevišķs bloks; kartītes rediģē panelī (Sākumlapa → Ziemassvētku bloka kartītes) */}
-      <XmasFeature home={home} services={services} />
+      {/* Sezonas bloks: vasara vai Ziemassvētki (slēdži — Sākumlapa) */}
+      {home.summerEnabled ? (
+        <>
+          <SummerFeature home={home} />
+          {/* Ziemas piedāvājums paliek atrodams arī vasarā */}
+          <XmasStrip />
+        </>
+      ) : <XmasFeature home={home} services={services} />}
 
       <Partners items={clients} />
 

@@ -179,6 +179,16 @@ export type HomeSettings = {
   xmasPhotos: { src: string; caption: string }[];
   /** Ziemassvētku bloka kartītes lapā "Uzņēmumiem" (tikai informācijai, bez saitēm) */
   xmasCards: { title: string; text: string; image: string }[];
+  /** Vasaras sezona: reklāma sākumlapā, bloks lapā "Uzņēmumiem" un lapas /uznemumiem/vasara galvene */
+  summerEnabled: boolean;
+  summerEyebrow: string;
+  summerTitle: string;
+  summerText: string;
+  /** Īsais teksts sākumlapas reklāmai */
+  summerShort: string;
+  summerPhoto: string;
+  /** Sākumlapas galvenes fotogrāfija vasaras sezonā (tukšs — parastā galvenes bilde) */
+  summerHero: string;
   /** Sākumlapas sadaļu kartītes ("Ko pie mums atradīsiet") */
   doors: { tag: string; title: string; text: string; image: string; href: string }[];
 };

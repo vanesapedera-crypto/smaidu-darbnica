@@ -10,7 +10,7 @@ import { Container } from "./ui";
 import { Smile } from "./stage";
 import { FacebookIcon, InstagramIcon, TikTokIcon } from "./icons";
 
-export default function Footer({ contact, services }: { contact: ContactSettings; services: Service[] }) {
+export default function Footer({ contact, services }: { contact: ContactSettings; services: Pick<Service, "slug" | "title">[] }) {
   const year = new Date().getFullYear();
   const t = dict(getLocale());
   const socials = [
@@ -45,7 +45,7 @@ export default function Footer({ contact, services }: { contact: ContactSettings
         <div className="lg:col-span-3">
           <h2 className="text-sm font-bold tracking-[0.18em] text-white uppercase">{t.footer.business}</h2>
           <ul className="mt-5 space-y-2.5">
-            {services.slice(0, 8).map((s) => (
+            {services.slice(0, 10).map((s) => (
               <li key={s.slug}>
                 <Link href={businessHref(s.slug)} className="transition-colors hover:text-brand">
                   {s.title}

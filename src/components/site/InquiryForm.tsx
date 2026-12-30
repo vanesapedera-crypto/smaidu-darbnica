@@ -22,6 +22,8 @@ const initial = {
   eventDate: "",
   eventCity: "",
   participants: "",
+  /** Tikai bērnudārzu formā */
+  childAge: "",
   budgetRange: "",
   message: "",
   consent: false,
@@ -166,6 +168,11 @@ export default function InquiryForm({
         <Field id="participants" label={kindergarten ? t("Bērnu skaits") : t("Dalībnieku skaits")} error={errors.participants}>
           <input {...fieldProps("participants")} type="number" inputMode="numeric" min={1} placeholder={kindergarten ? t("piem., 25") : t("piem., 80")} />
         </Field>
+        {kindergarten && (
+          <Field id="childAge" label={t("Bērnu vecums")} required error={errors.childAge}>
+            <input {...fieldProps("childAge")} maxLength={40} placeholder={t("Piem. 5–8 gadi")} required />
+          </Field>
+        )}
         {!kindergarten && (
         <Field id="budgetRange" label={t("Aptuvenais budžets")} error={errors.budgetRange}>
           <select {...fieldProps("budgetRange")}>
@@ -177,7 +184,7 @@ export default function InquiryForm({
         </Field>
         )}
         <Field id="message" label={kindergarten ? t("Papildu informācija") : t("Pastāstiet vairāk")} error={errors.message} className="sm:col-span-2">
-          <textarea {...fieldProps("message")} rows={5} placeholder={kindergarten ? t("Vēlamais laiks, grupas, bērnu vecums, jautājumi…") : t("Pasākuma mērķis, auditorija, vēlmes…")} />
+          <textarea {...fieldProps("message")} rows={5} placeholder={kindergarten ? t("Vēlamais laiks, grupas, jautājumi…") : t("Pasākuma mērķis, auditorija, vēlmes…")} />
         </Field>
       </fieldset>
 

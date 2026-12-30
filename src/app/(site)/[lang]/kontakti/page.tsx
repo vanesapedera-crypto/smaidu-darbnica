@@ -15,6 +15,7 @@ export const revalidate = 3600;
  * (sk. Ziemassvētku bloku lapā "Uzņēmumiem"). Panelī pieteikumā redzams šeit norādītais `slug`.
  */
 const EXTRA_OPTIONS = [
+  { slug: "vasaras-piedavajums", title: "Vasaras piedāvājums" },
   { slug: "ziemassvetku-piedavajums", title: "Ziemassvētku piedāvājums" },
   { slug: "egles-iedegsana", title: "Egles iedegšana" },
 ];

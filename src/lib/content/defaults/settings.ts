@@ -142,6 +142,15 @@ export const defaultSettings: SiteSettings = {
         image: "/media/ziemassvetki-2025/egles-iedegsana.webp",
       },
     ],
+    // Vasaras sezona (kamēr ieslēgta, Ziemassvētku reklāmu nerāda). Pārējais lapas saturs — summer.ts
+    summerEnabled: true,
+    summerEyebrow: "Vasara 2027",
+    summerTitle: "Vasaras pasākumi uzņēmumiem",
+    summerText:
+      "Sporta spēles, ģimenes dienas un klientu svētki brīvā dabā. Atbraucam ar programmu, inventāru un cilvēkiem, kas to visu vada.",
+    summerShort: "Sporta spēles, ģimenes dienas un klientu svētki brīvā dabā. Jūnija datumus iesakām rezervēt laicīgi.",
+    summerPhoto: "/media/hero/sporta-speles-06.webp",
+    summerHero: "/media/smaidu-darbnica/smaidu-darbnica-01.webp",
     doors: [
       {
         tag: "Uzņēmumiem",

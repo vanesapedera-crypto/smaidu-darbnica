@@ -70,8 +70,8 @@ export type Booking = {
 };
 
 /**
- * Programmas, kurām bērnu skaitam nav nozīmes (cena no tā nav atkarīga) — formā bērnu skaits un vecums
- * nav obligāti, un apstiprinājumā nav lūguma paziņot par bērnu skaita izmaiņām. Tāpat ir telpu nomai bez programmas.
+ * Programmas, kurām bērnu skaitam nav nozīmes (cena no tā nav atkarīga) — formā bērnu skaits un gaviļnieka vecums
+ * nav obligāti (bērnu vecums ir obligāts visām programmām), un apstiprinājumā nav lūguma paziņot par bērnu skaita izmaiņām. Tāpat ir telpu nomai bez programmas.
  */
 export const NO_HEADCOUNT_PROGRAMS = ["parsteiguma-tels", "ziemassvetki-bernudarza"];
 /** Vai rezervācijai ir svarīgs bērnu skaits (ir izklaides programma, un tā nav izņēmumu sarakstā) */

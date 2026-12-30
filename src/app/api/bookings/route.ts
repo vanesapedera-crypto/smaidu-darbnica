@@ -45,6 +45,7 @@ import { Validator } from "@/lib/validation";
 
 // Pieprasījuma formas papildu izvēles, kas nav pakalpojumu sarakstā (sk. kontakti/page.tsx)
 const EXTRA_TITLES: Record<string, string> = {
+  "vasaras-piedavajums": "Vasaras piedāvājums",
   "ziemassvetku-piedavajums": "Ziemassvētku piedāvājums",
   "egles-iedegsana": "Egles iedegšana",
 };
@@ -148,9 +149,19 @@ export async function POST(request: Request) {
     const group = isGroupProgram(row.program);
     need("childrenCount", !(needsHeadcount(row.program) || group) || row.children_count, "Norādiet bērnu skaitu.");
     need("childAge", !needsHeadcount(row.program) || group || row.child_age, "Norādiet gaviļnieka vecumu.");
-    need("childAge", row.program !== "ziemassvetki-tukums" || row.child_age, "Norādiet bērnu vecumu.");
+    // Bērnu vecums ir obligāts visām izklaides programmām: grupām — laukā child_age,
+    // ballītēm (kur child_age ir gaviļnieka vecums) — ziņojuma rindā, tāpēc tas redzams panelī, e-pastā un kalendārā
+    need("childAge", !group || row.child_age, "Norādiet bērnu vecumu.");
+    if (row.program && !group) {
+      const ages = v.text("childrenAge", { max: 40 }).replace(/\s+/g, " ");
+      need("childrenAge", ages, "Norādiet bērnu vecumu.");
+      if (ages) row.message = [`Bērnu vecums: ${ages}`, row.message].filter(Boolean).join("\n\n");
+    }
     need("companyName", !group || row.company_name, "Norādiet nosaukumu.");
   }
+
+  // Minionu izrāde bērnudārziem — pieprasījuma forma, bet bērnu vecums tāpat ir obligāts
+  if (row.service_slug === "minioni-atklaj-manu-pasauli" && !row.child_age && !v.errors.childAge) v.errors.childAge = "Norādiet bērnu vecumu.";
 
   // Programmai pilnībā aizņemts datums (sk. FULLY_BOOKED_DATES) — forma to jau neļauj, šī ir pārbaude serverī
   if (!isBusiness && isFullyBooked(row.program, row.event_date)) v.errors.eventDate = FULLY_BOOKED_TEXT;

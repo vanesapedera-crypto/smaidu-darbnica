@@ -59,6 +59,31 @@ export function XmasBanner({ home }: { home: HomeSettings }) {
   );
 }
 
+/** Neliela josla lapā "Uzņēmumiem" vasaras sezonā — lai Ziemassvētku piedāvājumu var atrast visu gadu */
+export function XmasStrip() {
+  const t = getT();
+  return (
+    <section aria-labelledby="ziemas-josla" className="pt-12 md:pt-16">
+      <Container>
+        <Link
+          href={XMAS_PAGE}
+          data-reveal
+          className="group relative isolate flex flex-col gap-6 overflow-hidden rounded-[2rem] bg-ink p-6 text-white sm:p-8 md:flex-row md:items-center md:justify-between md:px-10"
+        >
+          <div aria-hidden className="absolute inset-0 -z-10 opacity-50" style={stars} />
+          <div className="min-w-0">
+            <h2 id="ziemas-josla" className="display text-xl sm:text-2xl md:text-3xl">{t("Jau domājat par Ziemassvētkiem?")}</h2>
+            <p className="mt-3 max-w-2xl leading-7 text-white/80">{t("Izrādes, radošās darbnīcas, pasākumu vadīšana un egles iedegšana.")}</p>
+          </div>
+          <span className="inline-flex h-14 shrink-0 items-center justify-center rounded-full bg-white px-7 font-extrabold whitespace-nowrap text-ink transition-transform group-hover:translate-x-1">
+            {t("Ziemassvētku piedāvājumi →")}
+          </span>
+        </Link>
+      </Container>
+    </section>
+  );
+}
+
 type FeatureProps = {
   home: HomeSettings;
   /** Uzņēmumu pakalpojumi — tikai kartīšu ikonām (pēc nosaukuma) */
