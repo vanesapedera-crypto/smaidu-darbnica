@@ -55,6 +55,7 @@ export default function Navbar({ services, phone }: { services: NavService[]; ph
   return (
     // Ritinot izvēlne kļūst balta ar ēnu
     <header
+      data-dark={dark || undefined}
       className={cn(
         "sticky top-0 z-50 transition-[background-color,box-shadow,color] duration-300",
         scrolled || open

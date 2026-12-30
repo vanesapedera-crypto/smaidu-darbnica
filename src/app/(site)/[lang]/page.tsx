@@ -82,7 +82,10 @@ export default async function HomePage({ params }: { params: Promise<{ lang: str
             />
             {/* Telefonā — īsākā teksta versija (ja tāda ir), lielākos ekrānos — pilnais teksts (sk. globals.css) */}
             <p className="fade-up mt-7 max-w-xl text-lg leading-8 text-white/85 [--d:550ms] md:text-xl md:leading-9">
-              {home.heroTextMobile ? (
+              {seasonal && home.heroTextMobile ? (
+                // Vasaras galvenē virs video — īsākais teksts visos ekrānos
+                home.heroTextMobile
+              ) : home.heroTextMobile ? (
                 <>
                   <span className="narrow-only">{home.heroTextMobile}</span>
                   <span className="wide-only">{home.heroText}</span>

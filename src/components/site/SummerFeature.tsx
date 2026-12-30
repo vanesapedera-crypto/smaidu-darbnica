@@ -4,6 +4,7 @@ import { PLAY, SUMMER_OFFERS, SUMMER_PROGRAMS } from "@/lib/content/defaults/sum
 import type { HomeSettings, Service } from "@/lib/content/types";
 import { getT } from "@/lib/i18n/server";
 import { businessHref } from "@/lib/utils";
+import FitTitle from "./FitTitle";
 import Photo from "./Photo";
 import { ServiceIcon } from "./icons";
 import { Smile, StageHeading } from "./stage";
@@ -114,7 +115,7 @@ export function SummerOffers({ services }: { services: Service[] }) {
                   <ServiceIcon name={c.icon} className="size-5" />
                 </span>
                 <ArrowUpRight className="absolute top-8 right-6 size-6 opacity-0 transition-opacity group-hover:opacity-100" aria-hidden />
-                <h3 className="display text-xl [overflow-wrap:anywhere]">{c.title}</h3>
+                <FitTitle max="1.25rem">{c.title}</FitTitle>
                 <p className="mt-3 leading-7 text-white/85">{t(c.text)}</p>
               </Link>
             </li>

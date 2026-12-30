@@ -1,5 +1,6 @@
 import Link from "@/components/site/Link";
 import { cn } from "@/lib/utils";
+import FitTitle from "./FitTitle";
 import Photo from "./Photo";
 import { getT } from "@/lib/i18n/server";
 
@@ -70,7 +71,7 @@ export function DoorCard({
           {tag}
         </span>
         <div className="absolute inset-x-0 bottom-0 p-6 [transform:translateZ(40px)]">
-          <h3 className="display text-2xl xl:text-[1.7rem]">{title}</h3>
+          <FitTitle max="1.7rem">{title}</FitTitle>
           <p className="mt-2 text-sm leading-6 text-white/80">{text}</p>
           <span className="mt-4 inline-flex items-center gap-3 text-xs font-extrabold tracking-wide uppercase">
             {t("Uzzināt vairāk")}

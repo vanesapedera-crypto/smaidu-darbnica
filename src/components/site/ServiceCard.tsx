@@ -2,6 +2,7 @@ import Link from "@/components/site/Link";
 import { ArrowUpRight } from "lucide-react";
 import type { Service } from "@/lib/content/types";
 import { fromPrice } from "@/lib/pricing";
+import FitTitle from "./FitTitle";
 import Photo from "./Photo";
 import { ServiceIcon } from "./icons";
 
@@ -43,7 +44,7 @@ export default function ServiceCard({
           <ArrowUpRight className="size-5" aria-hidden />
         </span>
 
-        <h3 className="display text-xl sm:text-2xl">{service.title}</h3>
+        <FitTitle>{service.title}</FitTitle>
         <p className="mt-3 line-clamp-3 leading-7 text-white/80">{service.excerpt}</p>
         {price !== null && (
           <p className="mt-4 inline-flex w-fit rounded-full bg-brand px-3.5 py-1.5 text-sm font-extrabold text-ink">

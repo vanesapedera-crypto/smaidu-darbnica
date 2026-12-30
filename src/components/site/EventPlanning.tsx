@@ -14,13 +14,13 @@ import { ButtonLink, Container, Section } from "./ui";
 
 const PLANNING_PAGE = "/uznemumiem/pasakumu-organizesana";
 
-/** Mūsu pasākumi dažādās Latvijas vietās (jaunu pievieno šeit) */
-const EVENTS = [
+/** Mūsu pasākumi dažādās Latvijas vietās (jaunu pievieno šeit). `role` — ko tajā darījām, ja nerīkojām visu pasākumu */
+const EVENTS: { title: string; place: string; image: string; role?: string }[] = [
   { title: "Vizium 1. gada jubileja", place: "Ventspils", image: "/media/vizium-jubileja/vizium-jubileja-09.webp" },
-  { title: "Stiga RM meža dienas", place: "Ogres Zilie kalni", image: "/media/stiga-meza-dienas/stiga-meza-dienas-02.webp" },
-  { title: "Dobeles pilsētas svētki", place: "Dobele", image: "/media/dobeles-pilsetas-svetki-2026/dobeles-pilsetas-svetki-2026-05.webp" },
-  { title: "Valpurģu nakts", place: "Tērvete", image: "/media/valpurgu-nakts-tervete-2026/valpurgu-nakts-tervete-2026-10.webp" },
-  { title: "Tukuma Rožu svētki", place: "Tukums", image: "/media/tukuma-rozu-svetki-2025/tukuma-rozu-svetki-2025-08.webp" },
+  { title: "Stiga RM meža dienas", place: "Ogres Zilie kalni", role: "Bērnu zona", image: "/media/stiga-meza-dienas/stiga-meza-dienas-02.webp" },
+  { title: "Dobeles pilsētas svētki", place: "Dobele", role: "Bērnu zona", image: "/media/dobeles-pilsetas-svetki-2026/dobeles-pilsetas-svetki-2026-05.webp" },
+  { title: "Valpurģu nakts", place: "Tērvete", role: "Bērnu zona", image: "/media/valpurgu-nakts-tervete-2026/valpurgu-nakts-tervete-2026-10.webp" },
+  { title: "Tukuma Rožu svētki", place: "Tukums", role: "Bērnu zona", image: "/media/tukuma-rozu-svetki-2025/tukuma-rozu-svetki-2025-08.webp" },
 ];
 
 const TYPES = [
@@ -54,6 +54,7 @@ function EventCards() {
         <li key={e.title} data-reveal>
           <div className="relative aspect-[4/5] overflow-hidden rounded-2xl bg-ink/10">
             <Photo src={e.image} alt={`${t(e.title)}, ${t(e.place)}`} fill sizes="(min-width: 1024px) 20vw, (min-width: 640px) 33vw, 50vw" className="object-cover" />
+            {e.role && <span className="absolute top-3 left-3 rounded-full bg-brand px-3 py-1.5 text-xs font-extrabold text-ink">{t(e.role)}</span>}
           </div>
           <h3 className="mt-3 leading-snug font-extrabold">{t(e.title)}</h3>
           <p className="text-sm text-ink-soft">{t(e.place)}</p>

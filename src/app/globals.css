@@ -354,25 +354,39 @@
 }
 
 /*
- * Sākumlapas galvene vasarā (.hero-bright): gaiša, dzīva bilde bez tumšā pārklājuma.
- * Datorā bilde tumšajā fonā pāriet tikai pie pašas kreisās malas; telefonā bilde ir augšā, teksts — zem tās.
+ * Sākumlapas galvene vasarā (.hero-bright): video (vai bilde) pa visu platumu, tumšums aiz teksta izzūd pakāpeniski.
+ * Datorā arī izvēlne ir caurspīdīga virs video; telefonā video ir augšā, teksts — zem tā.
  */
 .hero-bright .hero-photo img {
-  filter: brightness(1.18) saturate(1.08);
+  filter: brightness(1.1) saturate(1.05);
 }
 .hero-bright .hero-floor {
   display: none;
 }
 @media (min-width: 1024px) {
+  .hero-split.hero-bright {
+    margin-top: -5rem; /* izvēlnes augstums (lg:h-20) */
+    min-height: max(680px, min(100svh, 980px));
+  }
   .hero-split.hero-bright .hero-photo {
-    left: 44%;
+    left: 0;
   }
   .hero-split.hero-bright .hero-shade {
-    background: linear-gradient(to right, #1a1816 44%, rgb(26 24 22 / 0.45) 49%, rgb(26 24 22 / 0) 56%);
+    background:
+      linear-gradient(to bottom, rgb(26 24 22 / 0.8) 0, rgb(26 24 22 / 0.5) 90px, rgb(26 24 22 / 0.18) 160px, rgb(26 24 22 / 0) 220px),
+      linear-gradient(
+        to right,
+        rgb(26 24 22 / 0.88) 0%,
+        rgb(26 24 22 / 0.82) 18%,
+        rgb(26 24 22 / 0.7) 32%,
+        rgb(26 24 22 / 0.5) 46%,
+        rgb(26 24 22 / 0.27) 60%,
+        rgb(26 24 22 / 0.1) 74%,
+        rgb(26 24 22 / 0) 90%
+      );
   }
-  /* Teksts paliek tumšajā daļā, nevis uz bildes */
-  .hero-split.hero-bright p {
-    max-width: calc(47vw - max(2rem, (100vw - 80rem) / 2 + 2rem));
+  body:has(.hero-bright) header[data-dark] {
+    background-color: transparent;
   }
 }
 @media (max-width: 1023px) {
@@ -380,10 +394,18 @@
     padding-top: min(62vw, 30rem);
   }
   .hero-bright .hero-photo {
-    height: calc(min(74vw, 36rem) + 30px);
+    height: calc(min(80vw, 38rem) + 30px);
   }
   .hero-bright .hero-shade {
-    background: linear-gradient(to bottom, rgb(26 24 22 / 0) calc(min(74vw, 36rem) * 0.7), #1a1816 calc(min(74vw, 36rem) - 32px));
+    --h: min(80vw, 38rem);
+    background: linear-gradient(
+      to bottom,
+      rgb(26 24 22 / 0) calc(var(--h) * 0.4),
+      rgb(26 24 22 / 0.2) calc(var(--h) * 0.55),
+      rgb(26 24 22 / 0.6) calc(var(--h) * 0.75),
+      rgb(26 24 22 / 0.9) calc(var(--h) * 0.88),
+      #1a1816 calc(var(--h) - 32px)
+    );
   }
 }
 
