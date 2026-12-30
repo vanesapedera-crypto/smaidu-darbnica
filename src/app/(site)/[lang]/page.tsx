@@ -6,6 +6,7 @@ import { XmasBanner } from "@/components/site/XmasFeature";
 import { DoorCard, LineTitle } from "@/components/site/motion";
 import { heroLayoutClass } from "@/components/site/stage";
 import { ButtonLink, Container } from "@/components/site/ui";
+import { SHOWS_DOOR_TEXT } from "@/lib/content/defaults/summer";
 import { getSettings } from "@/lib/content/queries";
 import { pageMetadata } from "@/lib/seo";
 
@@ -35,7 +36,7 @@ export default async function HomePage({ params }: { params: Promise<{ lang: str
     <>
       {/* 1. Galvene: viena liela fotogrāfija pa visu platumu, teksts virs tās.
           Augstums — pēc ekrāna (600–900 px), bet zemā logā galvene izstiepjas līdz ar tekstu (nekas netiek nogriezts). */}
-      <section data-scroll className={`home-hero relative isolate flex min-h-[max(600px,min(calc(100svh-5rem),900px))] items-end overflow-hidden bg-ink text-white ${heroLayoutClass}`}>
+      <section data-scroll className={`home-hero relative isolate flex min-h-[max(600px,min(calc(100svh-5rem),900px))] items-end overflow-hidden bg-ink text-white ${heroLayoutClass} ${seasonal ? "hero-bright" : ""}`}>
         {photo && (
           // Parallakse: bilde ritinot kustas lēnāk par lapu; viegla "ietālināšanās" ielādē
           // Bilde iet tikai 30 px pāri malām — jo mazāk to palielina, jo asāka tā ir
@@ -44,7 +45,7 @@ export default async function HomePage({ params }: { params: Promise<{ lang: str
           </div>
         )}
         <div aria-hidden className="hero-shade absolute inset-0 -z-10 bg-linear-to-r from-ink/90 via-ink/55 to-ink/10" />
-        <div aria-hidden className="absolute inset-x-0 bottom-0 -z-10 h-1/2 bg-linear-to-t from-ink/80 to-transparent" />
+        <div aria-hidden className="hero-floor absolute inset-x-0 bottom-0 -z-10 h-1/2 bg-linear-to-t from-ink/80 to-transparent" />
 
         <Container className="pt-12 pb-16 md:pb-24">
           <div className="max-w-3xl">
@@ -96,7 +97,7 @@ export default async function HomePage({ params }: { params: Promise<{ lang: str
           </div>
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {home.doors.map((d, i) => (
-              <DoorCard key={d.href} {...d} index={i} />
+              <DoorCard key={d.href} {...d} text={d.href === "/izrades" ? t(SHOWS_DOOR_TEXT) : d.text} index={i} />
             ))}
           </div>
         </Container>

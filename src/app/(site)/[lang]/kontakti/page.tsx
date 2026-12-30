@@ -16,6 +16,7 @@ export const revalidate = 3600;
  */
 const EXTRA_OPTIONS = [
   { slug: "vasaras-piedavajums", title: "Vasaras piedāvājums" },
+  { slug: "rotaluzvedums", title: "Rotaļuzvedums" },
   { slug: "ziemassvetku-piedavajums", title: "Ziemassvētku piedāvājums" },
   { slug: "egles-iedegsana", title: "Egles iedegšana" },
 ];

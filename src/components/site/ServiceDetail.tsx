@@ -1,6 +1,6 @@
 import { Baby, Check, Clock, Gift, Phone, Users } from "lucide-react";
 import type { GalleryImage, Service, SiteSettings } from "@/lib/content/types";
-import { SERVICE_HERO_VIDEO, SERVICE_PHOTOS_PORTRAIT, SERVICE_PHOTOS_SQUARE } from "@/lib/content/defaults/service-media";
+import { SERVICE_HERO_VIDEO, SERVICE_PHOTOS_PORTRAIT, SERVICE_PHOTOS_SQUARE, SUMMER_HERO, XMAS_SERVICE_PHOTOS } from "@/lib/content/defaults/service-media";
 import { toReel } from "@/lib/content/media";
 import { serviceSchema } from "@/lib/schema";
 import JsonLd from "./JsonLd";
@@ -34,6 +34,7 @@ export default function ServiceDetail({
 }) {
   const t = getT();
   const { contact, business, programs } = settings;
+  const summer = settings.home.summerEnabled;
   const isBusiness = service.audience === "business";
   const base = isBusiness ? "/uznemumiem" : "/izklaides-programmas";
   const path = `${base}/${service.slug}`;
@@ -60,11 +61,15 @@ export default function ServiceDetail({
 
   // Galvenē: pakalpojuma bilde + divas no tā galerijas
   const heroPhotos = [
-    { src: service.heroImage || images[0]?.src, caption: service.title },
+    { src: (summer && isBusiness && SUMMER_HERO[service.slug]) || service.heroImage || images[0]?.src, caption: service.title },
     ...images.filter((i) => i.src !== service.heroImage).slice(0, 2).map((i) => ({ src: i.src })),
   ].filter((p): p is { src: string; caption?: string } => Boolean(p.src));
 
-  const photos = isBusiness ? (business.servicePhotos[service.slug] ?? []) : [];
+  const allPhotos = isBusiness ? (business.servicePhotos[service.slug] ?? []) : [];
+  // Vasarā Ziemassvētku bildes režģī ir pēdējās
+  const photos = summer
+    ? [...allPhotos.filter((p) => !XMAS_SERVICE_PHOTOS.has(p)), ...allPhotos.filter((p) => XMAS_SERVICE_PHOTOS.has(p))]
+    : allPhotos;
   // Piezīme par izbraukuma izmaksām (ballītēm) — no paneļa cenām; rāda, ja programmai nav savas piezīmes
   const money = (n: number) => `${n.toLocaleString(LOCALE_TAG[getLocale()], { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 })} €`;
   const pricingNote =

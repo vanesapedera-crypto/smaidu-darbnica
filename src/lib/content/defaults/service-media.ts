@@ -19,6 +19,14 @@ export const SERVICE_PHOTOS: Record<string, string[]> = {
   "sejas-apgleznosana": range("uznemumiem-sejas-apgleznosana", "sejas-apgleznosana", 24).filter((src) => !src.endsWith("-11.webp")),
 };
 
+/** Galvenes bilde vasaras sezonā (home.summerEnabled) pakalpojumiem, kuru parastā galvenes bilde ir Ziemassvētku */
+export const SUMMER_HERO: Record<string, string> = {
+  "radosas-darbnicas": "/media/uznemumiem-radosas-darbnicas/radosas-darbnicas-06.webp",
+};
+
+/** Ziemassvētku bildes pakalpojumu bilžu režģī — vasaras sezonā tās rāda pēdējās */
+export const XMAS_SERVICE_PHOTOS = new Set(range("uznemumiem-radosas-darbnicas", "radosas-darbnicas", 4));
+
 /** Pakalpojumi, kuru bildes ir stāvas (portreta) — režģī rāda augstākas kartītes un 6 kolonnas */
 export const SERVICE_PHOTOS_PORTRAIT = new Set(["sejas-apgleznosana", "putu-ballite"]);
 
@@ -81,6 +89,8 @@ export const HERO_MOBILE: Record<string, string> = {
 /** Kura bildes daļa paliek redzama galvenē, ja bilde neietilpst vesela (CSS object-position) */
 export const HERO_POSITION: Record<string, string> = {
   "/media/hero/parsteiguma-tels-wide-v2.webp": "100% 50%",
+  // Radošās darbnīcas vasarā: stāva bilde — rāda galdu un bērnus, ne telts griestus
+  "/media/uznemumiem-radosas-darbnicas/radosas-darbnicas-06.webp": "50% 62%",
   // Ziemassvētki bērnudārzā: stāva bilde — rāda augšdaļu ar sejām
   "/media/ziemassvetki-bernudarza/ziemassvetki-bernudarza-03.webp": "50% 22%",
 };

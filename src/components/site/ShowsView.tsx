@@ -1,5 +1,6 @@
 import PhotoReel from "./PhotoReel";
 import VideoShowcase from "./VideoShowcase";
+import { SummerPlay } from "./SummerFeature";
 import { StageHeading, StageHero } from "./stage";
 import { ButtonLink, Container } from "./ui";
 import { SHOW_PHOTOS } from "@/lib/content/defaults/service-media";
@@ -10,7 +11,7 @@ import { getT } from "@/lib/i18n/server";
 /** Lapas "Izrādes" saturs: galvene, izrāžu atskaņotājs un bilžu karuselis */
 export default async function ShowsView() {
   const t = getT();
-  const [{ shows }, services] = await Promise.all([getSettings(), getServices("business")]);
+  const [{ shows, home }, services] = await Promise.all([getSettings(), getServices("business")]);
   // Bilžu karuselis lapas apakšā — bilžu saraksts no paneļa (Izrādes → "Bilžu karuselis").
   // Platums un augstums (bildes proporcijai): zināmajām bildēm no service-media.ts, pārējām no bilžu saraksta.
   const known = new Map(SHOW_PHOTOS.map((p) => [p.src, p]));
@@ -47,11 +48,14 @@ export default async function ShowsView() {
         </ButtonLink>
       </StageHero>
 
+      {/* Vasarā izrāžu nav — piedāvājam rotaļuzvedumus */}
+      {home.summerEnabled && <SummerPlay />}
+
       {shows.videos.length > 0 && (
         <section id="video" className="scroll-mt-20 py-20 md:py-28">
           <Container>
             <StageHeading
-              eyebrow={t("{n} izrādes", { n: shows.videos.length })}
+              eyebrow={home.summerEnabled ? t("Ziemas sezonai") : t("{n} izrādes", { n: shows.videos.length })}
               title={shows.videosTitle}
               highlight={t("izrādes")}
               text={t("Noskatieties fragmentus un izvēlieties savam pasākumam piemērotāko.")}

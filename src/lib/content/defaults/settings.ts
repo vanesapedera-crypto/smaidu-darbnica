@@ -162,7 +162,7 @@ export const defaultSettings: SiteSettings = {
       {
         tag: "Izrādes",
         title: "Izrādes visai ģimenei",
-        text: "Interaktīvas izrādes uz skatuves — Ziemassvētku un vasaras uzvedumi.",
+        text: "Ziemā — izrādes uz skatuves, vasarā — rotaļuzvedumi pēc jūsu pasākuma tematikas.",
         image: "/media/izrades/izrade-09.webp",
         href: "/izrades",
       },
@@ -212,7 +212,7 @@ export const defaultSettings: SiteSettings = {
     allYearText: "Komandas saliedēšana, uzņēmumu jubilejas un bērnu zonas jebkurā gadalaikā.",
     showsTitle: "Izrādes jūsu pasākumam",
     showsText:
-      "Interaktīvas izrādes ar mūsu tēliem uz skatuves — Ziemassvētku un vasaras uzvedumi. Video un vairāk informācijas sadaļā “Izrādes”.",
+      "Ziemā — izrādes ar mūsu tēliem uz skatuves, vasarā — rotaļuzvedumi. Video un vairāk informācijas sadaļā “Izrādes”.",
     photosTitle: "No mūsu pasākumiem",
     heroImage: "/media/hero/pasakums-06.webp",
     games: GAMES,

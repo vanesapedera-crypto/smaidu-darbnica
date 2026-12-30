@@ -352,3 +352,37 @@
     display: none;
   }
 }
+
+/*
+ * Sākumlapas galvene vasarā (.hero-bright): gaiša, dzīva bilde bez tumšā pārklājuma.
+ * Datorā bilde tumšajā fonā pāriet tikai pie pašas kreisās malas; telefonā bilde ir augšā, teksts — zem tās.
+ */
+.hero-bright .hero-photo img {
+  filter: brightness(1.18) saturate(1.08);
+}
+.hero-bright .hero-floor {
+  display: none;
+}
+@media (min-width: 1024px) {
+  .hero-split.hero-bright .hero-photo {
+    left: 44%;
+  }
+  .hero-split.hero-bright .hero-shade {
+    background: linear-gradient(to right, #1a1816 44%, rgb(26 24 22 / 0.45) 49%, rgb(26 24 22 / 0) 56%);
+  }
+  /* Teksts paliek tumšajā daļā, nevis uz bildes */
+  .hero-split.hero-bright p {
+    max-width: calc(47vw - max(2rem, (100vw - 80rem) / 2 + 2rem));
+  }
+}
+@media (max-width: 1023px) {
+  .hero-bright {
+    padding-top: min(62vw, 30rem);
+  }
+  .hero-bright .hero-photo {
+    height: calc(min(74vw, 36rem) + 30px);
+  }
+  .hero-bright .hero-shade {
+    background: linear-gradient(to bottom, rgb(26 24 22 / 0) calc(min(74vw, 36rem) * 0.7), #1a1816 calc(min(74vw, 36rem) - 32px));
+  }
+}

@@ -14,6 +14,21 @@ export type SummerOffer = {
   image: string;
 };
 
+/**
+ * Vasarā izrāžu nav — ir rotaļuzvedumi, ko veido pēc pasākuma tematikas.
+ * Teksti ir šeit (nevis iestatījumos), lai datubāzē saglabātais vecais teksts par vasaras izrādēm tos nepārraksta.
+ */
+export const PLAY = {
+  title: "Rotaļuzvedums",
+  text: "Uzvedums bērniem, ko veidojam pēc jūsu pasākuma tematikas.",
+  image: "/media/smaidu-darbnica/smaidu-darbnica-01.webp",
+};
+/** Sākumlapas kartīte "Izrādes" (visu gadu) */
+export const SHOWS_DOOR_TEXT = "Ziemā — izrādes uz skatuves, vasarā — rotaļuzvedumi pēc jūsu pasākuma tematikas.";
+/** Lapas "Uzņēmumiem" ievads vasaras sezonā */
+export const SUMMER_BUSINESS_TEXT =
+  "Lielformāta spēles, radošās darbnīcas, mazuļu zona, sejas apgleznošana, putu ballīte, sporta spēles un rotaļuzvedumi — kā arī pasākuma vadīšana un organizēšana.";
+
 /** Ko piedāvājam vasarā (kartītes) */
 export const SUMMER_OFFERS: SummerOffer[] = [
   {
@@ -47,10 +62,8 @@ export const SUMMER_OFFERS: SummerOffer[] = [
     image: "/media/tukuma-rozu-svetki-2025/tukuma-rozu-svetki-2025-07.webp",
   },
   {
-    title: "Rotaļuzvedums",
+    ...PLAY,
     icon: "Drama",
-    text: "Uzvedums bērniem, ko veidojam pēc jūsu pasākuma tematikas.",
-    image: "/media/smaidu-darbnica/smaidu-darbnica-01.webp",
   },
   {
     slug: "pasakumu-organizesana",
@@ -75,30 +88,6 @@ export const SUMMER_PROGRAMS: { title: string; text: string; items: string[] }[]
     title: "Klientu diena vai pilsētas svētki",
     text: "Apmeklētājiem dažādos vecumos.",
     items: ["Scenārijs un pasākuma vadītājs", "Rotaļuzvedums bērniem", "Lielformāta spēles", "Radošās darbnīcas"],
-  },
-];
-
-/** Praktiski jautājumi par vasaras pasākumiem */
-export const SUMMER_FAQ: { question: string; answer: string }[] = [
-  {
-    question: "Kas jānodrošina mums?",
-    answer: "Radošajām darbnīcām vajadzīgi galdi — tos nodrošina pasūtītājs. Materiālus, galdu noformējumu, spēles un inventāru atvedam mēs.",
-  },
-  {
-    question: "Ko darīt, ja sola lietu?",
-    answer: "Nojumi varat nodrošināt paši, vai arī par papildu maksu atvedam savas teltis. Par to vienojamies jau plānojot.",
-  },
-  {
-    question: "Cik laicīgi jāpiesaka vasaras pasākums?",
-    answer: "Ieteicams vismaz 3–6 nedēļas iepriekš, bet jūnija datumiem — agrāk.",
-  },
-  {
-    question: "Vai braucat pie mums?",
-    answer: "Jā, izbraucam visā Latvijā. Ceļa izdevumus aprēķinām pēc pasākuma adreses.",
-  },
-  {
-    question: "Cik tas maksā?",
-    answer: "Cena atkarīga no dalībnieku skaita, ilguma un norises vietas. Sagatavosim individuālu piedāvājumu vienas darba dienas laikā.",
   },
 ];
 

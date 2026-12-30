@@ -46,6 +46,7 @@ import { Validator } from "@/lib/validation";
 // Pieprasījuma formas papildu izvēles, kas nav pakalpojumu sarakstā (sk. kontakti/page.tsx)
 const EXTRA_TITLES: Record<string, string> = {
   "vasaras-piedavajums": "Vasaras piedāvājums",
+  rotaluzvedums: "Rotaļuzvedums",
   "ziemassvetku-piedavajums": "Ziemassvētku piedāvājums",
   "egles-iedegsana": "Egles iedegšana",
 };

@@ -2,10 +2,11 @@ import { getLocale, getT, setLocale } from "@/lib/i18n/server";
 import { asLocale } from "@/lib/i18n/config";
 import ServiceCard from "@/components/site/ServiceCard";
 import { CtaBand, Partners } from "@/components/site/sections";
-import { SummerFeature } from "@/components/site/SummerFeature";
+import { PLAY_PAGE, SummerFeature } from "@/components/site/SummerFeature";
 import { XmasFeature, XmasStrip } from "@/components/site/XmasFeature";
 import { StageHeading, StageHero } from "@/components/site/stage";
 import { ButtonLink, Container, Section } from "@/components/site/ui";
+import { PLAY, SUMMER_BUSINESS_TEXT } from "@/lib/content/defaults/summer";
 import { getClients, getServices, getSettings } from "@/lib/content/queries";
 import { pageMetadata } from "@/lib/seo";
 import { businessHref } from "@/lib/utils";
@@ -32,6 +33,12 @@ export default async function BusinessPage({ params }: { params: Promise<{ lang:
   setLocale(asLocale((await params).lang));
   const [services, settings, clients] = await Promise.all([getServices("business"), getSettings(), getClients()]);
   const { business, contact, home } = settings;
+  // Vasarā izrāžu vietā — rotaļuzvedumi
+  const cards = services.map((s) =>
+    home.summerEnabled && s.slug === "izrades"
+      ? { service: { ...s, title: t(PLAY.title), excerpt: t(PLAY.text), heroImage: PLAY.image }, href: PLAY_PAGE }
+      : { service: s, href: businessHref(s.slug) },
+  );
 
   return (
     <>
@@ -39,7 +46,7 @@ export default async function BusinessPage({ params }: { params: Promise<{ lang:
         eyebrow={t("Uzņēmumiem · pašvaldībām · skolām")}
         title={business.heroTitle}
         highlight={business.heroHighlight}
-        text={business.heroText}
+        text={home.summerEnabled ? t(SUMMER_BUSINESS_TEXT) : business.heroText}
         crumbs={[{ name: t("Uzņēmumiem"), path: "/uznemumiem" }]}
         photos={[{ src: business.heroImage, caption: t("Pasākums") }]}
       >
@@ -56,8 +63,8 @@ export default async function BusinessPage({ params }: { params: Promise<{ lang:
         <Container>
           <StageHeading eyebrow={t("{n} piedāvājumi", { n: services.length })} title={t("Ko varam")} highlight={t("piedāvāt")} className="mb-12" />
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {services.map((s, i) => (
-              <ServiceCard key={s.slug} service={s} href={businessHref(s.slug)} index={i} />
+            {cards.map((c, i) => (
+              <ServiceCard key={c.service.slug} service={c.service} href={c.href} index={i} />
             ))}
           </div>
         </Container>

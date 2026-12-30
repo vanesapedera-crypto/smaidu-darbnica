@@ -2,10 +2,10 @@ import { getLocale, getT, setLocale } from "@/lib/i18n/server";
 import { asLocale } from "@/lib/i18n/config";
 import PhotoReel from "@/components/site/PhotoReel";
 import { SUMMER_INQUIRY, SUMMER_PAGE, SummerOffers, SummerPrograms } from "@/components/site/SummerFeature";
-import { CtaBand, FaqList, Partners } from "@/components/site/sections";
+import { CtaBand, Partners } from "@/components/site/sections";
 import { StageHeading, StageHero } from "@/components/site/stage";
-import { ButtonLink, Container, Section } from "@/components/site/ui";
-import { SUMMER_FAQ, SUMMER_PHOTOS } from "@/lib/content/defaults/summer";
+import { ButtonLink, Container } from "@/components/site/ui";
+import { SUMMER_PHOTOS } from "@/lib/content/defaults/summer";
 import { mediaInfo } from "@/lib/content/media";
 import { getClients, getServices, getSettings } from "@/lib/content/queries";
 import { pageMetadata } from "@/lib/seo";
@@ -27,7 +27,7 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
 
 /**
  * Lapa "Vasaras pasākumi uzņēmumiem". Pieejama visu gadu — arī tad, kad vasaras reklāma ir izslēgta.
- * Kartītes, programmu piemēri, jautājumi un bildes: src/lib/content/defaults/summer.ts.
+ * Kartītes, programmu piemēri un bildes: src/lib/content/defaults/summer.ts.
  */
 export default async function SummerBusinessPage({ params }: { params: Promise<{ lang: string }> }) {
   const t = getT();
@@ -69,12 +69,6 @@ export default async function SummerBusinessPage({ params }: { params: Promise<{
         </Container>
         <PhotoReel images={photos} />
       </section>
-
-      <Section>
-        <Container className="max-w-4xl">
-          <FaqList items={SUMMER_FAQ.map((f) => ({ question: t(f.question), answer: t(f.answer) }))} title="Pirms piesakāt" />
-        </Container>
-      </Section>
 
       <Partners items={clients} />
 

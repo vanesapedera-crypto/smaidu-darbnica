@@ -1,6 +1,6 @@
 import { ArrowUpRight, Check } from "lucide-react";
 import Link from "@/components/site/Link";
-import { SUMMER_OFFERS, SUMMER_PROGRAMS } from "@/lib/content/defaults/summer";
+import { PLAY, SUMMER_OFFERS, SUMMER_PROGRAMS } from "@/lib/content/defaults/summer";
 import type { HomeSettings, Service } from "@/lib/content/types";
 import { getT } from "@/lib/i18n/server";
 import { businessHref } from "@/lib/utils";
@@ -20,6 +20,10 @@ import { ButtonLink, Container, Section } from "./ui";
 export const SUMMER_PAGE = "/uznemumiem/vasara";
 /** Pieprasījuma formā uzreiz izvēlēts "Vasaras piedāvājums" (sk. EXTRA_OPTIONS lapā "Kontakti") */
 export const SUMMER_INQUIRY = "/kontakti?pakalpojums=vasaras-piedavajums#pieprasijums";
+
+/** Rotaļuzvedumu bloks lapā "Izrādes" un pieprasījums par tiem */
+export const PLAY_PAGE = "/izrades#rotaluzvedumi";
+const PLAY_INQUIRY = "/kontakti?pakalpojums=rotaluzvedums#pieprasijums";
 
 export function SummerBanner({ home }: { home: HomeSettings }) {
   const t = getT();
@@ -84,7 +88,7 @@ export function SummerFeature({ home }: { home: HomeSettings }) {
 export function SummerOffers({ services }: { services: Service[] }) {
   const t = getT();
   const cards = SUMMER_OFFERS.flatMap((o) => {
-    if (!o.slug) return [{ ...o, title: t(o.title ?? ""), icon: o.icon ?? "Sun", href: SUMMER_INQUIRY }];
+    if (!o.slug) return [{ ...o, title: t(o.title ?? ""), icon: o.icon ?? "Sun", href: PLAY_PAGE }];
     const s = services.find((x) => x.slug === o.slug);
     return s ? [{ ...o, title: s.title, icon: s.icon, href: businessHref(s.slug) }] : [];
   });
@@ -118,6 +122,29 @@ export function SummerOffers({ services }: { services: Service[] }) {
         </ul>
       </Container>
     </Section>
+  );
+}
+
+/** Lapā "Izrādes" vasaras sezonā: vasarā piedāvājam rotaļuzvedumus, izrādes — ziemā */
+export function SummerPlay() {
+  const t = getT();
+  return (
+    <section id="rotaluzvedumi" className="scroll-mt-20 pt-16 md:pt-24">
+      <Container className="grid grid-cols-1 items-center gap-10 lg:grid-cols-2 lg:gap-16">
+        <div data-reveal className="relative aspect-[3/2] overflow-hidden rounded-[1.75rem]">
+          <Photo src={PLAY.image} alt="" fill sizes="(min-width: 1024px) 50vw, 100vw" className="object-cover" />
+        </div>
+        <div data-reveal>
+          <h2 className="display text-[length:min(1.875rem,8vw)] sm:text-4xl xl:text-5xl">{t("Vasarā — rotaļuzvedumi")}</h2>
+          <p className="mt-5 max-w-xl text-lg leading-8 text-ink-soft">
+            {t("Vasaras pasākumiem izrāžu vietā piedāvājam rotaļuzvedumus. Pastāstiet pasākuma tematiku, un izveidosim tai piemērotu uzvedumu.")}
+          </p>
+          <ButtonLink href={PLAY_INQUIRY} size="lg" variant="dark" arrow className="mt-8">
+            {t("Pieteikt rotaļuzvedumu")}
+          </ButtonLink>
+        </div>
+      </Container>
+    </section>
   );
 }
 
