@@ -37,7 +37,7 @@ export const settingsSchemas: Record<SettingsKey, { title: string; description: 
       { name: "summerShort", label: "Teksts sākumlapā", type: "textarea", rows: 2, wide: true },
       { name: "summerText", label: "Teksts lapās “Uzņēmumiem” un “Vasaras pasākumi”", type: "textarea", rows: 3, wide: true },
       { name: "summerPhoto", label: "Fotogrāfija", type: "image", wide: true },
-      { name: "summerHero", label: "Sākumlapas galvenes fotogrāfija vasarā", type: "image", wide: true, help: "Ja tukšs — rāda parasto galvenes fotogrāfiju." },
+      { name: "summerHero", label: "Sākumlapas galvenes fotogrāfija vasarā", type: "image", wide: true, help: "Šobrīd vasarā galvenē ir video, tāpēc šo bildi nerāda." },
 
       { name: "h-xmas", label: "Ziemassvētku bloks", type: "heading", help: "Reklāma sākumlapā un bloks lapā “Uzņēmumiem”." },
       { name: "xmasEnabled", label: "Rādīt Ziemassvētku reklāmu (sākumlapā un lapā “Uzņēmumiem”)", type: "checkbox" },

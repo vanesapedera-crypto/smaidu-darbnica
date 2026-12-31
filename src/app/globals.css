@@ -410,6 +410,54 @@
 }
 
 /* Galvenes fona video (HeroVideo): aizpilda bildes vietu; nedaudz palielināts, lai nav redzamas YouTube malas */
+/* Kadri no video: pirmais redzams vienmēr, pārējie pēc kārtas parādās virs tā (4 kadri × 3 s) */
+.hero-frames {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.hero-frames img:not(:first-child) {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hero-frames img {
+    animation:
+      hero-frame 12s linear calc(var(--i) * 3s) infinite,
+      hero-drift 12s linear calc(var(--i) * 3s) infinite;
+  }
+  .hero-frames img:first-child {
+    animation: hero-drift 12s linear infinite;
+  }
+  /* Kad rāda video, kadri apstājas */
+  .hero-photo:has(.hero-video-slot[data-on]) .hero-frames img {
+    animation-play-state: paused;
+  }
+}
+@keyframes hero-frame {
+  0% {
+    opacity: 0;
+  }
+  5%,
+  27% {
+    opacity: 1;
+  }
+  32%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes hero-drift {
+  0% {
+    transform: scale(1.02);
+  }
+  32% {
+    transform: scale(1.12);
+  }
+  33%,
+  100% {
+    transform: scale(1.02);
+  }
+}
 .hero-video {
   position: absolute;
   inset: 0;

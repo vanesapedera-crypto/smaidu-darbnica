@@ -9,7 +9,7 @@ import { XmasBanner } from "@/components/site/XmasFeature";
 import { DoorCard, LineTitle } from "@/components/site/motion";
 import { heroLayoutClass } from "@/components/site/stage";
 import { ButtonLink, Container } from "@/components/site/ui";
-import { PLAY_DOOR, SUMMER_HERO_VIDEO } from "@/lib/content/defaults/summer";
+import { PLAY_DOOR, SUMMER_HERO_FRAMES, SUMMER_HERO_VIDEO } from "@/lib/content/defaults/summer";
 import { getSettings } from "@/lib/content/queries";
 import { pageMetadata } from "@/lib/seo";
 
@@ -57,8 +57,16 @@ export default async function HomePage({ params }: { params: Promise<{ lang: str
           // Parallakse: bilde ritinot kustas lēnāk par lapu; viegla "ietālināšanās" ielādē
           // Bilde iet tikai 30 px pāri malām — jo mazāk to palielina, jo asāka tā ir
           <div className="hero-photo parallax absolute inset-x-0 -z-20" style={{ top: -30, bottom: -30, ...({ "--speed": "60px" } as React.CSSProperties) }}>
-            <Photo src={photo.src} alt="" fill preload sizes="100vw" quality={85} className="animate-hero-zoom object-cover" />
-            {/* Vasarā virs bildes — video; bilde redzama, kamēr video ielādējas */}
+            {home.summerEnabled ? (
+              // Vasarā — kadri no video, kas lēni mainās; virs tiem parādās pats video, kad tas ielādējies
+              <div className="hero-frames">
+                {SUMMER_HERO_FRAMES.map((src, i) => (
+                  <Photo key={src} src={src} alt="" fill preload={i === 0} sizes="100vw" quality={85} className="object-cover" style={{ "--i": i } as React.CSSProperties} />
+                ))}
+              </div>
+            ) : (
+              <Photo src={photo.src} alt="" fill preload sizes="100vw" quality={85} className="animate-hero-zoom object-cover" />
+            )}
             {home.summerEnabled && <HeroVideo {...SUMMER_HERO_VIDEO} />}
           </div>
         )}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { preconnect, preload } from "react-dom";
 
 type Player = {
   mute(): void;
@@ -41,6 +42,8 @@ const loadApi = () =>
 
 /** Cik sekundes pirms posma sākuma atskaņotājs sāk neredzami — pa to laiku pazūd YouTube virsraksts un ikonas */
 const PREROLL = 4;
+/** Pirmajā reizē — īsāk, lai video parādās ātrāk */
+const FIRST_PREROLL = 2;
 /** Pāreja starp atskaņotājiem (tikpat ilga kā globals.css .hero-video-slot) */
 const FADE = 0.6;
 
@@ -54,6 +57,9 @@ const FADE = 0.6;
  */
 function YouTubeLoop({ id, start, end }: { id: string; start: number; end: number }) {
   const host = useRef<HTMLDivElement>(null);
+  // Pārlūks sāk ielādēt atskaņotāju uzreiz, negaidot lapas skriptus
+  preconnect("https://www.youtube-nocookie.com");
+  preload("https://www.youtube.com/iframe_api", { as: "script" });
 
   useEffect(() => {
     const el = host.current;
@@ -130,7 +136,7 @@ function YouTubeLoop({ id, start, end }: { id: string; start: number; end: numbe
           players[i] = new YT.Player(slots[i].firstElementChild as HTMLElement, {
             videoId: id,
             host: "https://www.youtube-nocookie.com",
-            playerVars: { autoplay: i === 0 ? 1 : 0, mute: 1, controls: 0, start: from, playsinline: 1, rel: 0, disablekb: 1, fs: 0, iv_load_policy: 3, origin: window.location.origin },
+            playerVars: { autoplay: i === 0 ? 1 : 0, mute: 1, controls: 0, start: i === 0 ? Math.max(0, start - FIRST_PREROLL) : from, playsinline: 1, rel: 0, disablekb: 1, fs: 0, iv_load_policy: 3, origin: window.location.origin },
             events: {
               onReady: () => {
                 ready[i] = true;
